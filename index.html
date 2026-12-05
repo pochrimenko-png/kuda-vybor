@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="vybor-version" content="v2-2026-12-05">
+<meta name="vybor-version" content="v2.1-2026-12-05">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Выбор</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -140,7 +140,7 @@ function audioInit(){
   S.dly = ctx.createDelay(2); S.dly.delayTime.value = .42; const fb = ctx.createGain(); fb.gain.value = .35;
   S.dly.connect(fb); fb.connect(S.dly); S.dly.connect(S.master); S.dly.connect(S.verb);
   S.arpBus = ctx.createGain(); S.arpBus.gain.value = .22; S.arpBus.connect(S.master); S.arpBus.connect(S.dly); S.arpBus.connect(S.verb);
-  S.master.gain.setTargetAtTime(.32, ctx.currentTime, 1.2);
+  S.master.gain.setTargetAtTime(.6, ctx.currentTime, 1.2);
   S.nextT = ctx.currentTime + .3;
   S.arpT = setInterval(arpTick, 120);
   setMood(S.pendingKey || 'A');
@@ -157,7 +157,7 @@ function setMood(key){
   // старый пэд гаснет, новый вырастает — тональность перетекает
   S.pad.forEach(v=>{ v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 1.2); v.o.forEach(o=>o.stop(t+6)); });
   const g = ctx.createGain(); g.gain.value = 0; g.connect(S.filt);
-  const notes = [0, m.scale[2], 7, 12].map(s=>m.root*Math.pow(2,s/12));
+  const notes = [0, m.scale[2], 7, 12].map(s=>2*m.root*Math.pow(2,s/12)); // октавой выше — слышно в динамике телефона
   const o = notes.map((f,i)=>{ const x = ctx.createOscillator(); x.type = m.wave; x.frequency.value = f; x.detune.value = (i%2?7:-7);
     const vg = ctx.createGain(); vg.gain.value = m.wave==='sawtooth' ? .05 : (m.wave==='triangle' ? .1 : .14); x.connect(vg); vg.connect(g); x.start(t); return x; });
   g.gain.setTargetAtTime(1, t+.2, 1.6);
@@ -181,7 +181,7 @@ function soundToggle(){
   S.muted = !S.muted;
   try{ localStorage.setItem('vybor-mute', S.muted?'1':'0'); }catch(e){}
   if(S.muted){ if(S.ctx){ S.master.gain.setTargetAtTime(0, S.ctx.currentTime, .15); setTimeout(()=>S.muted && S.ctx.suspend(), 600); } }
-  else { if(!S.ctx) audioInit(); else { S.ctx.resume(); S.master.gain.setTargetAtTime(.32, S.ctx.currentTime, .6); } }
+  else { if(!S.ctx) audioInit(); else { S.ctx.resume(); S.master.gain.setTargetAtTime(.6, S.ctx.currentTime, .6); } }
   soundBtn();
 }
 function soundBtn(){
@@ -190,7 +190,7 @@ function soundBtn(){
   b.textContent = S.muted ? 'без звука' : (S.ctx ? 'звук ♪' : 'звук');
   b.setAttribute('aria-pressed', S.muted ? 'false' : 'true');
 }
-document.addEventListener('pointerdown', ()=>{ if(!S.muted){ if(!S.ctx) audioInit(); else if(S.ctx.state==='suspended') S.ctx.resume(); } }, {capture:true});
+['pointerup','touchend','click'].forEach(ev=>document.addEventListener(ev, ()=>{ if(S.muted) return; if(!S.ctx) audioInit(); else if(S.ctx.state!=='running') S.ctx.resume(); }, {capture:true}));
 document.addEventListener('visibilitychange', ()=>{ if(!S.ctx) return; if(document.hidden) S.ctx.suspend(); else if(!S.muted) S.ctx.resume(); });
 window.__vybor = S; // для проверки: уровень звука и состояние
 
