@@ -39,9 +39,9 @@ h1{font-family:var(--display);font-size:20px;margin:0}
   <filter id="rip" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence id="ripT" type="fractalNoise" baseFrequency="0.012 0.05" numOctaves="2" seed="3"/><feDisplacementMap id="ripD" in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
 </svg>
 <div class="wrap">
-  <h1>Переходы · 4a–4d новые</h1>
+  <h1>Переходы · 4e–4g: расплав + зум</h1>
   <div class="stage" id="st"><img id="a" alt=""><img id="b" alt=""><div class="flash" id="fl"></div></div>
-  <div class="cap" id="cap">Тапни картинку — переход со звуком. Свайп влево/вправо — следующий. <b>4a–4d</b> — «Перетекание» с зумом: выбери один.</div>
+  <div class="cap" id="cap">Тапни картинку — переход со звуком. Свайп влево/вправо — следующий. <b>4e–4g</b> — расплав и зум одновременно (новые), 4a–4d — прошлые.</div>
   <div class="nums" id="nums"></div>
   <div class="row"><button class="y" id="yes" type="button">да</button><button id="no" type="button">нет</button><button id="rep" type="button">ещё раз</button></div>
   <div class="sum" id="sum"></div>
@@ -55,6 +55,10 @@ const ZOOM = {
   '4b': {ms:900,  z:2.0,  ease:'cubic-bezier(.75,0,1,.4)',  blur:16, inZ:1.15},
   '4c': {ms:1450, z:3.2,  ease:'cubic-bezier(.85,0,.95,.3)', blur:18, inZ:1.3},
   '4d': {ms:1000, z:1.8,  ease:'cubic-bezier(.6,0,1,.5)',   blur:0,  inZ:1.12},
+  // 4e–4g: расплав и зум ОДНОВРЕМЕННО (слово Павла 07.12 ~23:00): с точки mix новый кадр уже проявляется из мутного, пока старый ещё летит
+  '4e': {ms:1500, z:1.6,  ease:'cubic-bezier(.5,0,.9,.5)',  blur:20, inZ:1.25, mix:.25},
+  '4f': {ms:1200, z:2.4,  ease:'cubic-bezier(.7,0,1,.45)',  blur:18, inZ:1.35, mix:.35},
+  '4g': {ms:2000, z:1.3,  ease:'cubic-bezier(.45,0,.85,.55)', blur:24, inZ:1.15, mix:.15},
 };
 /* порядок 0–9 не менять: отметки Павла сохранены по номерам */
 const T = [
@@ -72,6 +76,9 @@ const T = [
   ['4b','Разгон', 'перетекание + наезд ×2 с заметным ускорением (0,9 с)'],
   ['4c','Глубокий нырок', 'медленный старт, потом резко внутрь ×3,2; новый кадр продолжает движение (1,45 с)'],
   ['4d','Зум без расфокуса', 'тот же разгон ×1,8, но кадры чёткие — только наплыв (1 с)'],
+  ['4e','Расплав + зум', 'летим внутрь и одновременно тает: новый кадр проявляется из мутного, пока старый ещё летит (1,5 с)'],
+  ['4f','Расплав + разгон', 'то же, но резче: разгон ×2,4, таяние со второй трети (1,2 с)'],
+  ['4g','Медленное таяние', 'почти без наезда, долгое плавление одного в другое (2 с)'],
 ];
 const st=document.getElementById('st'), A=document.getElementById('a'), B=document.getElementById('b'), fl=document.getElementById('fl'), cap=document.getElementById('cap');
 let idx=0, cur=-1, busy=false, tap={x:.5,y:.5};
@@ -137,7 +144,16 @@ async function run(n){
   if(n===9){ noise(.5,800,2500,.25,.7); B.style.zIndex=2; A.style.zIndex=1;
     await Promise.all([anim(A,[{transform:'translateX(0)',filter:'blur(0)'},{transform:'translateX(-60%)',filter:'blur(14px)'}],420,'cubic-bezier(.6,0,.4,1)'),
       anim(B,[{transform:'translateX(100%)',filter:'blur(14px)'},{transform:'translateX(0)',filter:'blur(0)'}],420,'cubic-bezier(.6,0,.4,1)')]); }
-  if(n>=10){ const V=ZOOM[T[n][0]], b=V.blur;
+  if(n>=14){ const V=ZOOM[T[n][0]], b=V.blur, m0=V.ms*V.mix, rest=V.ms-m0;
+    swell(V.ms/1000, .24, 2200 + 400*V.z);
+    A.style.transformOrigin=`${ox} ${oy}`; B.style.transformOrigin=`${ox} ${oy}`; B.style.opacity=0;
+    // старый: весь путь летит с ускорением; с точки mix — тает и мутнеет
+    const fly = anim(A,[{transform:'scale(1)'},{transform:`scale(${V.z})`}],V.ms,V.ease);
+    const melt = anim(A,[{opacity:1,filter:'blur(0px)'},{opacity:0,filter:`blur(${b}px)`}],rest,'ease-in-out',m0);
+    // новый: в это же время проявляется из крупного и мутного
+    const inn = anim(B,[{opacity:0,transform:`scale(${V.inZ})`,filter:`blur(${b}px)`},{opacity:1,transform:'scale(1)',filter:'blur(0px)'}],rest+300,'cubic-bezier(.2,.5,.3,1)',m0);
+    await Promise.all([fly, melt, inn]); }
+  else if(n>=10){ const V=ZOOM[T[n][0]], b=V.blur;
     swell(V.ms/1000, .26, 2400 + 400*V.z);
     A.style.transformOrigin=`${ox} ${oy}`; B.style.transformOrigin=`${ox} ${oy}`;
     // старый кадр: наезд с ускорением, к концу тает (расфокус — во второй половине)
@@ -161,9 +177,9 @@ document.getElementById('rep').onclick=()=>{ if(cur>=0) run(cur); };
 let sx=null, sy=null, swiped=false;
 st.addEventListener('touchstart', e=>{ const p=e.changedTouches[0]; sx=p.clientX; sy=p.clientY; swiped=false; }, {passive:true});
 st.addEventListener('touchend', e=>{ if(sx===null) return; const p=e.changedTouches[0], dx=p.clientX-sx, dy=p.clientY-sy; sx=null;
-  if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.3){ swiped=true; const n=cur<0?10:(cur+(dx<0?1:-1)+T.length)%T.length; run(n); } }, {passive:true});
-st.addEventListener('click', e=>{ if(swiped){ swiped=false; return; } const r=st.getBoundingClientRect(); tap={x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height}; run(cur<0?11:cur); });
-addEventListener('keydown', e=>{ if(e.key==='ArrowRight') run(cur<0?10:(cur+1)%T.length); if(e.key==='ArrowLeft') run(cur<0?10:(cur-1+T.length)%T.length); });
+  if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.3){ swiped=true; const n=cur<0?14:(cur+(dx<0?1:-1)+T.length)%T.length; run(n); } }, {passive:true});
+st.addEventListener('click', e=>{ if(swiped){ swiped=false; return; } const r=st.getBoundingClientRect(); tap={x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height}; run(cur<0?14:cur); });
+addEventListener('keydown', e=>{ if(e.key==='ArrowRight') run(cur<0?14:(cur+1)%T.length); if(e.key==='ArrowLeft') run(cur<0?14:(cur-1+T.length)%T.length); });
 if(/[?&]dbg=1/.test(location.search)){ const d=document.createElement('div'); d.className='dbg'; document.body.appendChild(d); setInterval(()=>{ d.textContent=`звук: ${ctx?ctx.state:'нет'}`; },300); }
 window.__perehody={run, T, ctx:()=>ctx};
 draw();
