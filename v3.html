@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="vybor-version" content="v3-srez-2026-12-07-2032">
+<meta name="vybor-version" content="v3-srez-2026-12-07-2244">
 <meta name="theme-color" content="#16151a">
 <link rel="icon" href="data:,">
 <title>Выбор · срез</title>
@@ -56,10 +56,8 @@ p{margin:0;line-height:1.55}
 .card:hover img{transform:scale(1.03)}
 .card:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .card.faded{opacity:.15!important;transition:opacity .25s;animation:none}
-.dive{position:fixed;z-index:5;border-radius:6px;overflow:hidden;pointer-events:none;
-  transition:left var(--t) cubic-bezier(.7,0,.2,1),top var(--t) cubic-bezier(.7,0,.2,1),width var(--t) cubic-bezier(.7,0,.2,1),height var(--t) cubic-bezier(.7,0,.2,1),border-radius var(--t),opacity .45s ease calc(var(--t) - .12s)}
-.dive img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1);transition:transform calc(var(--t) + .5s) ease}
-.dive.go img{transform:scale(var(--z,1.35))}
+.dive{position:fixed;z-index:5;border-radius:6px;overflow:hidden;pointer-events:none;will-change:transform,filter,opacity;transform-origin:50% 50%}
+.dive img{width:100%;height:100%;object-fit:cover;display:block}
 .btn{appearance:none;border:1px solid var(--amber);background:var(--amber);color:var(--ground);font:500 14px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:14px 18px;border-radius:999px;cursor:pointer;text-decoration:none;display:inline-block}
 .btn.ghost{background:transparent;color:var(--amber)}
 .btn:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
@@ -80,13 +78,18 @@ p{margin:0;line-height:1.55}
 .coord{position:absolute;left:0;right:0;top:46%;text-align:center;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--paper);text-shadow:0 1px 6px rgba(0,0,0,.6);padding:0 8px}
 .rare{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
 .note{font-size:11px;color:var(--dim);letter-spacing:.04em;line-height:1.5}
-.postcard{display:none;flex-direction:column;gap:10px;align-items:center}
-.postcard.on{display:flex}
-.postcard img{width:min(100%,300px);border-radius:8px;display:block;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+/* итог = открытка целиком на экране, под ней кнопка (iPhone 390×750: всё видно без прокрутки) */
+.pcwrap{position:relative;margin:0 auto;aspect-ratio:9/16;height:calc(100vh - 205px);height:calc(100svh - 205px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  max-height:760px;min-height:240px;max-width:100%;border-radius:8px;overflow:hidden;background:var(--frame);box-shadow:0 10px 40px rgba(0,0,0,.5);animation:rise .9s ease both}
+.pcwrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .5s ease;-webkit-touch-callout:default}
+.pcwait{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper);text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.save{width:100%;max-width:420px;margin:0 auto;display:block;font-size:15px;padding:15px 18px}
+.save:disabled{opacity:.5}
 .copied{font-size:12px;color:var(--amber);min-height:1em;line-height:1.5;text-align:center}
+.dbg{position:fixed;right:6px;bottom:6px;z-index:9;font-size:10px;background:rgba(0,0,0,.75);color:#9fd18b;padding:4px 6px;border-radius:4px;pointer-events:none;max-width:70vw}
 .fade-in{animation:fadein .5s ease both}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.card,.enter img{animation:none;opacity:1;transform:none}.dive,.dive img,.hero,.fade-in,.enter.out{transition:none;animation:none}}
+@media (prefers-reduced-motion:reduce){.card,.enter img{animation:none;opacity:1;transform:none}.dive,.dive img,.hero,.pcwrap,.fade-in,.enter.out{transition:none;animation:none}}
 </style>
 </head>
 <body>
@@ -180,14 +183,14 @@ function arpTick(){
     S.nextT += m.beat * (Math.random()<.2 ? 1.5 : 1);
   }
 }
-/* нырок: вдох шума вверх по фильтру, глубже с каждым шагом */
+/* переход: вдох шума вверх по фильтру, нарастает с ускорением — как зум; глубже с каждым шагом */
 function whoosh(depth, dur){
   if(!S.ctx || S.muted || S.ctx.state!=='running') return;
   const ctx = S.ctx, t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-  src.buffer = S.noiseBuf; f.type = 'bandpass'; f.Q.value = 1.2;
-  f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(1800 + 500*depth, t + dur*.85);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16 + .05*depth, t + dur*.6); g.gain.exponentialRampToValueAtTime(.0005, t + dur + .5);
-  src.connect(f); f.connect(g); g.connect(S.master); g.connect(S.verb); src.start(t); src.stop(t + dur + .6);
+  src.buffer = S.noiseBuf; f.type = 'bandpass'; f.Q.value = 1;
+  f.frequency.setValueAtTime(200, t); f.frequency.exponentialRampToValueAtTime(2200 + 500*depth, t + dur);
+  g.gain.setValueAtTime(.002, t); g.gain.exponentialRampToValueAtTime(.18 + .05*depth, t + dur*.92); g.gain.exponentialRampToValueAtTime(.0005, t + dur + .7);
+  src.connect(f); f.connect(g); g.connect(S.master); g.connect(S.verb); src.start(t); src.stop(t + dur + .8);
 }
 /* финал: аккорд колокольчиками */
 function chord(){
@@ -236,33 +239,49 @@ function grid(keys, onPick){
     b.style.setProperty('--d', (90*i)+'ms'); b.style.setProperty('--ox', ox[i]); b.style.setProperty('--oy', oy[i]); b.style.setProperty('--r', rot[i]);
     b.setAttribute('aria-label', N[k].w); b.dataset.k = k;
     b.innerHTML = `<img src="${SRC(k)}" alt=""><span>${N[k].w}</span>`;
-    b.addEventListener('click', ()=>{
+    b.addEventListener('click', e=>{
       if(g.dataset.lock) return; g.dataset.lock = 1;
       g.querySelectorAll('.card').forEach(c=>{ if(c!==b) c.classList.add('faded'); });
-      dive(b, ()=>onPick(k));
+      dive(b, ()=>onPick(k), e);
     });
     g.appendChild(b);
   });
   return g;
 }
-function dive(card, then){
+/* Переход №4 «Перетекание» + плавный зум с ускорением (проход Павла 07.12). Варианты 4a–4d — как на perehody.html;
+   в игре по умолчанию ZV, другой — адресом ?z=4a / 4c / 4d. ВРЕМЕННО 4b, пока Павел не выбрал */
+const ZOOM = {
+  '4a': {ms:1150, z:1.35, ease:'cubic-bezier(.55,0,1,.45)', blur:14, inZ:1.08},
+  '4b': {ms:900,  z:2.0,  ease:'cubic-bezier(.75,0,1,.4)',  blur:16, inZ:1.15},
+  '4c': {ms:1450, z:3.2,  ease:'cubic-bezier(.85,0,.95,.3)', blur:18, inZ:1.3},
+  '4d': {ms:1000, z:1.8,  ease:'cubic-bezier(.6,0,1,.5)',   blur:0,  inZ:1.12},
+};
+const ZV = (location.search.match(/[?&]z=(4[abcd])/)||[])[1] || '4b';
+function dive(card, then, ev){
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const depth = path.length; // 0..3: глубже — медленнее и сильнее наезд
-  const t = .62 + .1*depth;
-  whoosh(depth, t);
-  if(reduce){ then(); return; }
+  const depth = path.length, V = ZOOM[ZV];
+  const ms = V.ms * (1 + .06*depth); // глубже — чуть медленнее
+  whoosh(depth, ms/1000);
+  if(reduce || !card.animate){ then(); return; }
   const r = card.getBoundingClientRect(), d = document.createElement('div');
   d.className = 'dive'; d.innerHTML = `<img src="${SRC(card.dataset.k)}" alt="">`;
-  d.style.setProperty('--t', t+'s'); d.style.setProperty('--z', (1.3 + .08*depth).toFixed(2));
   Object.assign(d.style, {left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
   document.body.appendChild(d);
-  const vw = innerWidth, vh = innerHeight, h = Math.min(vh, vw*16/9), w = h*9/16;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    d.classList.add('go');
-    Object.assign(d.style, {left:(vw-w)/2+'px', top:(vh-h)/2+'px', width:w+'px', height:h+'px', borderRadius:'0px'});
-  }));
-  setTimeout(()=>{ then(); scrollTo(0,0); d.style.opacity = '0'; }, t*1000 + 20);
-  setTimeout(()=>d.remove(), t*1000 + 700);
+  const vw = innerWidth, vh = innerHeight;
+  // точка касания уезжает к центру экрана, карточка растёт до «весь экран × глубина»
+  const px = ev && ev.clientX ? ev.clientX : r.left + r.width/2, py = ev && ev.clientY ? ev.clientY : r.top + r.height/2;
+  d.style.transformOrigin = `${px - r.left}px ${py - r.top}px`;
+  const sc = Math.max(vw/r.width, vh/r.height) * Math.max(1.25, V.z) * 1.15;
+  const end = `translate(${vw/2 - px}px, ${vh/2 - py}px) scale(${sc.toFixed(3)})`, b = V.blur;
+  d.animate([{transform:'none', filter:'blur(0px)', borderRadius:'6px'}, {offset:.6, filter:'blur(0px)'}, {transform:end, filter:`blur(${b}px)`, borderRadius:'0px'}],
+    {duration:ms, easing:V.ease, fill:'forwards'});
+  setTimeout(()=>{
+    then(); scrollTo(0,0);
+    // перетекание: кадр тает, новое место проявляется из чуть крупного и мутного
+    d.animate([{opacity:1}, {opacity:0}], {duration:ms*.55, easing:'ease-out', fill:'forwards'});
+    app.animate([{transform:`scale(${V.inZ})`, filter:`blur(${b}px)`, opacity:.4}, {transform:'none', filter:'blur(0px)', opacity:1}], {duration:ms*.75, easing:'cubic-bezier(.15,.6,.3,1)'});
+    setTimeout(()=>d.remove(), ms*.55 + 80);
+  }, ms - 40);
 }
 
 function enter(){
@@ -299,38 +318,37 @@ function result(k){
   rail.innerHTML = ''; setBg(k); chord();
   const f = D.t.fin[k], first = D.t.first[path[0]], find = D.t.find[path[2]];
   const way = path.map(x=>N[x].w).join(' → ');
+  // итог сразу открыткой: картинка целиком на экране, под ней кнопка; тексты — ниже, для тех, кто листает
   mount(`
-    <div class="hero"><img src="${SRC(k)}" alt=""><div class="coord">${way}</div></div>
-    <p class="muted fade-in">Где ты остаёшься</p>
-    <h1 class="fade-in">${f.t}</h1>
-    <p class="fade-in">${f.x}</p>
-    <p class="muted fade-in">${first} ${find}</p>
-    <p class="rare fade-in">Твой путь — 1 из ${D.paths}</p>
-    <div class="row">
-      <button class="btn" id="card" type="button">Открытка</button>
-      <button class="btn ghost" id="again" type="button">Ещё раз</button>
-    </div>
-    <div class="postcard" id="pc"><img id="pcimg" alt="Открытка: ${f.t}"><div class="row"><button class="btn" id="save" type="button">Сохранить</button></div><div class="copied" id="copied"></div></div>
+    <div class="pcwrap" id="pc"><img id="pcimg" src="${SRC(k)}" alt="Открытка: ${f.t}. ${f.x}"><div class="pcwait" id="pcwait">рисую открытку…</div></div>
+    <button class="btn save" id="save" type="button" disabled>Сохранить в Фото</button>
+    <div class="copied" id="copied"></div>
+    <div class="row" style="justify-content:center"><button class="btn ghost" id="again" type="button">Ещё раз</button></div>
+    <p class="muted">${first} ${find}</p>
     <p class="note">Демоверсия: одна ветка из четырёх, мир растёт каждый день. Кадры нарисовал ИИ на нашем компьютере · Powered by Stability AI.</p>`);
-  const job = makeCard(k, f, first, find, way); // открытку рисуем заранее, до нажатия
+  const out = document.getElementById('copied'), save = document.getElementById('save');
+  let card = null; // готовая открытка: файл держим заранее, чтобы «поделиться» вызывалось прямо в касании
+  makeCard(k, f, first, find, way).then(c=>{
+    card = {url: c.url, file: new File([c.blob], `vybor-${k}.jpg`, {type: c.blob.type || 'image/jpeg'})};
+    const im = document.getElementById('pcimg'); if(!im) return;
+    im.src = c.url; const w = document.getElementById('pcwait'); if(w) w.remove();
+    save.disabled = false; window.__srez.card = 'ok';
+  }).catch(e=>{
+    const w = document.getElementById('pcwait'); if(w) w.textContent = 'открытка не нарисовалась';
+    out.textContent = 'Ошибка: ' + (e && e.message || e); window.__srez.card = 'err: ' + (e && e.message || e);
+  });
   document.getElementById('again').onclick = ()=>{ scrollTo(0,0); enter(); };
-  document.getElementById('card').onclick = async ()=>{
-    const pc = document.getElementById('pc'), out = document.getElementById('copied');
-    pc.classList.add('on'); out.textContent = 'Рисую…';
-    try{ const c = await job; document.getElementById('pcimg').src = c.url; out.textContent = 'Нажми «Сохранить» или подержи палец на картинке'; }
-    catch(e){ out.textContent = 'Открытка не нарисовалась: ' + (e && e.message || e); }
-    pc.scrollIntoView({behavior:'smooth', block:'center'});
-  };
-  document.getElementById('save').onclick = async ()=>{
-    const out = document.getElementById('copied');
-    try{
-      const c = await job, file = new File([c.blob], `vybor-${k}.png`, {type:'image/png'});
-      if(navigator.canShare && navigator.canShare({files:[file]})){
-        try{ await navigator.share({files:[file]}); out.textContent = 'Готово'; return; }catch(e){ if(e && e.name==='AbortError') return; }
-      }
-      const a = document.createElement('a'); a.href = c.url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
-      out.textContent = 'Скачано. На телефоне — подержи палец на картинке → «Сохранить».';
-    }catch(e){ out.textContent = 'Подержи палец на картинке → «Сохранить»'; }
+  save.onclick = ()=>{
+    if(!card) return;
+    const sh = navigator.canShare && navigator.canShare({files:[card.file]});
+    if(sh){
+      navigator.share({files:[card.file]}).then(()=>{ out.textContent = 'Готово'; })
+        .catch(e=>{ if(e && e.name==='AbortError') return; out.textContent = 'Не вышло — подержи палец на открытке → «Сохранить в Фото»'; });
+      return;
+    }
+    if(/iPhone|iPad|iPod/.test(navigator.userAgent)){ out.textContent = 'Подержи палец на открытке → «Сохранить в Фото»'; return; }
+    const a = document.createElement('a'); a.href = card.url; a.download = card.file.name; document.body.appendChild(a); a.click(); a.remove();
+    out.textContent = 'Скачано.';
   };
 }
 
@@ -343,7 +361,8 @@ function wrap(ctx, text, maxW){
 }
 async function makeCard(k, f, first, find, way){
   const sample = 'ШтильСветДомЗакатЛунаРассветёй1→';
-  try{ await Promise.all([document.fonts.load(`700 120px Unbounded`, sample), document.fonts.load(`500 40px "IBM Plex Mono"`, sample), document.fonts.load(`400 40px "IBM Plex Mono"`, sample)]); }catch(e){}
+  try{ await Promise.race([Promise.all([document.fonts.load(`700 120px Unbounded`, sample), document.fonts.load(`500 40px "IBM Plex Mono"`, sample), document.fonts.load(`400 40px "IBM Plex Mono"`, sample)]),
+    new Promise(ok=>setTimeout(ok, 1500))]); }catch(e){} // шрифт завис — рисуем запасным, но рисуем
   const img = await loadImg(SRC(k));
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
@@ -372,10 +391,14 @@ async function makeCard(k, f, first, find, way){
   x.font = `700 132px Unbounded, "Arial Black", sans-serif`; let fs = 132;
   while(x.measureText(f.t).width > maxW && fs > 60){ fs -= 6; x.font = `700 ${fs}px Unbounded, "Arial Black", sans-serif`; }
   x.fillText(f.t, M, y);
-  const blob = await new Promise((ok,no)=>c.toBlob(b=>b ? ok(b) : no(new Error('toBlob')), 'image/png'));
+  const blob = await new Promise((ok,no)=>c.toBlob(b=>b ? ok(b) : no(new Error('toBlob')), 'image/jpeg', .92));
   return {blob, url: URL.createObjectURL(blob)};
 }
-window.__srez = {D, path:()=>path, makeCard};
+window.__srez = {D, path:()=>path, makeCard, zv:ZV, card:null};
+if(/[?&]dbg=1/.test(location.search)){ const d = document.createElement('div'); d.className = 'dbg'; document.body.appendChild(d);
+  setInterval(()=>{ const f = new File([new Blob(['x'],{type:'image/jpeg'})], 'x.jpg', {type:'image/jpeg'});
+    let cs = 'нет'; try{ cs = navigator.canShare ? String(navigator.canShare({files:[f]})) : 'нет API'; }catch(e){ cs = 'ошибка'; }
+    d.textContent = `звук: ${S.ctx ? S.ctx.state : 'нет'} · share файлов: ${cs} · открытка: ${window.__srez.card || '—'} · зум ${ZV} · ${innerWidth}×${innerHeight}`; }, 500); }
 enter();
 </script>
 </body>

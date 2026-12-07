@@ -5,23 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="icon" href="data:,">
-<title>Выбор · 10 переходов</title>
+<title>Выбор · переходы</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Проба 10 переходов для «Выбора» (слово Павла 07.12 ~20:15). Тап по номеру — переход на следующий кадр; «да / нет» — отметка */
+/* Проба переходов для «Выбора» (слово Павла 07.12 ~20:15) + 4a–4d: «Перетекание» с плавным зумом и ускорением (проход Павла 07.12 вечер).
+   Тап по картинке — повтор перехода с новым кадром; свайп влево/вправо — следующий/прошлый; «да / нет» — отметка */
 :root{--ground:#16151a;--paper:#ecebe6;--dim:#a29fab;--amber:#d8b26e;--mono:"IBM Plex Mono",ui-monospace,monospace;--display:"Unbounded",system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--ground);color:var(--paper);font-family:var(--mono);-webkit-tap-highlight-color:transparent}
 body{padding:max(12px,env(safe-area-inset-top,0px)) 16px max(20px,env(safe-area-inset-bottom,0px))}
 .wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 h1{font-family:var(--display);font-size:20px;margin:0}
-.stage{position:relative;aspect-ratio:9/16;max-height:56vh;margin:0 auto;width:100%;max-width:calc(56vh*9/16);border-radius:8px;overflow:hidden;background:#000;cursor:pointer}
+.stage{position:relative;aspect-ratio:9/16;max-height:52vh;max-height:52svh;margin:0 auto;width:100%;max-width:calc(52vh*9/16);max-width:calc(52svh*9/16);border-radius:8px;overflow:hidden;background:#000;cursor:pointer;touch-action:pan-y}
 .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform,opacity,filter,clip-path}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .cap{font-size:13px;line-height:1.45;min-height:3em}
 .cap b{color:var(--amber);font-weight:500}
-.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.nums{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .nums button{appearance:none;border:1px solid #3a3742;background:transparent;color:var(--paper);font:500 15px var(--mono);padding:10px 0;border-radius:8px;cursor:pointer;position:relative}
+.nums button.z{border-color:#6b5a3a}
 .nums button.cur{border-color:var(--amber);color:var(--amber)}
 .nums button.yes::after,.nums button.no::after{position:absolute;top:1px;right:4px;font-size:10px}
 .nums button.yes::after{content:"✓";color:#9fd18b}.nums button.no::after{content:"✕";color:#e08a7a}
@@ -29,6 +31,7 @@ h1{font-family:var(--display);font-size:20px;margin:0}
 .row button{flex:1;appearance:none;border:1px solid var(--amber);background:transparent;color:var(--amber);font:500 14px var(--mono);padding:11px 0;border-radius:999px;cursor:pointer}
 .row button.y{background:var(--amber);color:var(--ground)}
 .sum{font-size:12px;color:var(--dim);line-height:1.5}
+.dbg{position:fixed;right:6px;bottom:6px;z-index:9;font-size:10px;background:rgba(0,0,0,.7);color:#9fd18b;padding:4px 6px;border-radius:4px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -36,9 +39,9 @@ h1{font-family:var(--display);font-size:20px;margin:0}
   <filter id="rip" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence id="ripT" type="fractalNoise" baseFrequency="0.012 0.05" numOctaves="2" seed="3"/><feDisplacementMap id="ripD" in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
 </svg>
 <div class="wrap">
-  <h1>10 переходов</h1>
+  <h1>Переходы · 4a–4d новые</h1>
   <div class="stage" id="st"><img id="a" alt=""><img id="b" alt=""><div class="flash" id="fl"></div></div>
-  <div class="cap" id="cap">Тапни номер — увидишь переход на следующий кадр. Со звуком. Потом «да» или «нет».</div>
+  <div class="cap" id="cap">Тапни картинку — переход со звуком. Свайп влево/вправо — следующий. <b>4a–4d</b> — «Перетекание» с зумом: выбери один.</div>
   <div class="nums" id="nums"></div>
   <div class="row"><button class="y" id="yes" type="button">да</button><button id="no" type="button">нет</button><button id="rep" type="button">ещё раз</button></div>
   <div class="sum" id="sum"></div>
@@ -46,42 +49,70 @@ h1{font-family:var(--display);font-size:20px;margin:0}
 <script>
 const IMG = ['v3/okno-0378e2.webp','v3/lodka-2756fa.webp','v3/kit-ae6f91.webp','v3/luna-a76fcc.webp','v3/fonar-251d8a.webp','v3/more-17a413.webp'];
 IMG.forEach(s=>{ const i=new Image(); i.src=s; });
+/* 4a–4d: «Перетекание» + зум с ускорением (ease-in). Те же числа — в игре (srez_v3_shablon.html, ZOOM) */
+const ZOOM = {
+  '4a': {ms:1150, z:1.35, ease:'cubic-bezier(.55,0,1,.45)', blur:14, inZ:1.08},
+  '4b': {ms:900,  z:2.0,  ease:'cubic-bezier(.75,0,1,.4)',  blur:16, inZ:1.15},
+  '4c': {ms:1450, z:3.2,  ease:'cubic-bezier(.85,0,.95,.3)', blur:18, inZ:1.3},
+  '4d': {ms:1000, z:1.8,  ease:'cubic-bezier(.6,0,1,.5)',   blur:0,  inZ:1.12},
+};
+/* порядок 0–9 не менять: отметки Павла сохранены по номерам */
 const T = [
-  ['Нырок', 'наезд в точку тапа — входим внутрь предмета'],
-  ['Волна', 'граница волной прокатывается снизу вверх, за ней новый кадр'],
-  ['Рябь', 'кадр дрожит, как отражение в воде, и растворяется в новом'],
-  ['Перетекание', 'расфокус: один кадр тает в другом'],
-  ['По форме', 'круг сужается на предмете и раскрывается уже в новом месте (склейка по форме)'],
-  ['Вспышка', 'короткая засветка, как кадр плёнки'],
-  ['Звук вперёд', 'сначала слышно новое место, через миг — картинка (склейка по звуку)'],
-  ['Резкая', 'мгновенный обрыв с ударом — неожиданно'],
-  ['Портал', 'кадр закручивается в точку и выбрасывает в другое место (вылет)'],
-  ['Проводка', 'быстрый смаз камеры вбок — «невидимая» склейка движением'],
+  ['1','Нырок', 'наезд в точку тапа — входим внутрь предмета'],
+  ['2','Волна', 'граница волной прокатывается снизу вверх, за ней новый кадр'],
+  ['3','Рябь', 'кадр дрожит, как отражение в воде, и растворяется в новом'],
+  ['4','Перетекание', 'расфокус: один кадр тает в другом'],
+  ['5','По форме', 'круг сужается на предмете и раскрывается уже в новом месте (склейка по форме)'],
+  ['6','Вспышка', 'короткая засветка, как кадр плёнки'],
+  ['7','Звук вперёд', 'сначала слышно новое место, через миг — картинка (склейка по звуку)'],
+  ['8','Резкая', 'мгновенный обрыв с ударом — неожиданно'],
+  ['9','Портал', 'кадр закручивается в точку и выбрасывает в другое место (вылет)'],
+  ['10','Проводка', 'быстрый смаз камеры вбок — «невидимая» склейка движением'],
+  ['4a','Мягкий зум', 'перетекание + неглубокий наезд, плавный разгон (1,15 с)'],
+  ['4b','Разгон', 'перетекание + наезд ×2 с заметным ускорением (0,9 с)'],
+  ['4c','Глубокий нырок', 'медленный старт, потом резко внутрь ×3,2; новый кадр продолжает движение (1,45 с)'],
+  ['4d','Зум без расфокуса', 'тот же разгон ×1,8, но кадры чёткие — только наплыв (1 с)'],
 ];
 const st=document.getElementById('st'), A=document.getElementById('a'), B=document.getElementById('b'), fl=document.getElementById('fl'), cap=document.getElementById('cap');
 let idx=0, cur=-1, busy=false, tap={x:.5,y:.5};
 const marks = {}; try{ Object.assign(marks, JSON.parse(localStorage.getItem('vybor-perehody')||'{}')); }catch(e){}
 A.src=IMG[0];
-/* звук */
+/* ---------- звук: открываем на первое касание где угодно и не теряем ---------- */
 let ctx=null, nb=null;
-function au(){ if(ctx){ if(ctx.state!=='running') ctx.resume(); return; } const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
-  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
-  ctx=new AC(); nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate); const d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+function au(){
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+  if(!ctx){
+    try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} // iOS 17+: звук и при выключенном звонке
+    ctx=new AC(); nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate); const d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  }
+  if(ctx.state!=='running') ctx.resume().catch(()=>{});
+  try{ const s=ctx.createBufferSource(); s.buffer=ctx.createBuffer(1,1,22050); s.connect(ctx.destination); s.start(0); }catch(e){} // разблокировка iOS внутри касания
+}
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev, au, {capture:true, passive:true}));
+document.addEventListener('visibilitychange', ()=>{ if(ctx && !document.hidden) ctx.resume().catch(()=>{}); });
+addEventListener('pageshow', ()=>{ if(ctx) ctx.resume().catch(()=>{}); });
+async function ready(){ if(!ctx) return false; if(ctx.state!=='running'){ try{ await Promise.race([ctx.resume(), sleep(300)]); }catch(e){} } return ctx.state==='running'; }
 function noise(dur, f0, f1, vol, q=1){ if(!ctx) return; const t=ctx.currentTime, s=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain();
   s.buffer=nb; f.type='bandpass'; f.Q.value=q; f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(f1,t+dur);
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+dur*.4); g.gain.exponentialRampToValueAtTime(.0005,t+dur+.3);
   s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(t); s.stop(t+dur+.4); }
+/* зум: шум нарастает с ускорением, как движение */
+function swell(dur, vol, f1){ if(!ctx) return; const t=ctx.currentTime, s=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+  s.buffer=nb; f.type='bandpass'; f.Q.value=.9; f.frequency.setValueAtTime(180,t); f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(.002,t); g.gain.exponentialRampToValueAtTime(vol,t+dur*.92); g.gain.exponentialRampToValueAtTime(.0005,t+dur+.7);
+  s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(t); s.stop(t+dur+.8); }
 function tone(f, dur, vol, type='sine'){ if(!ctx) return; const t=ctx.currentTime, o=ctx.createOscillator(), g=ctx.createGain(); o.type=type; o.frequency.setValueAtTime(f,t);
   if(type==='sine' && f<120) o.frequency.exponentialRampToValueAtTime(40,t+dur);
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0005,t+dur); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur+.05); }
 /* служебное */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function reset(el){ el.style.cssText=''; el.style.transition='none'; }
-function anim(el, kf, ms, ease='cubic-bezier(.7,0,.2,1)'){ return el.animate(kf,{duration:ms,easing:ease,fill:'forwards'}).finished; }
+function anim(el, kf, ms, ease='cubic-bezier(.7,0,.2,1)', delay=0){ return el.animate(kf,{duration:ms,easing:ease,fill:'both',delay}).finished; }
 async function run(n){
   if(busy) return; busy=true; au(); cur=n; draw();
-  cap.innerHTML=`<b>${n+1}. ${T[n][0]}</b> — ${T[n][1]}`;
-  const next=IMG[(idx+1)%IMG.length]; B.src=next; await B.decode().catch(()=>{});
+  cap.innerHTML=`<b>${T[n][0]}. ${T[n][1]}</b> — ${T[n][2]}`;
+  const next=IMG[(idx+1)%IMG.length]; B.src=next;
+  await Promise.all([B.decode().catch(()=>{}), ready()]);
   A.getAnimations().forEach(a=>a.cancel()); B.getAnimations().forEach(a=>a.cancel()); fl.getAnimations().forEach(a=>a.cancel());
   reset(A); reset(B); A.style.zIndex=2; B.style.zIndex=1; B.style.opacity=1;
   const ox=(tap.x*100).toFixed(0)+'%', oy=(tap.y*100).toFixed(0)+'%';
@@ -94,7 +125,7 @@ async function run(n){
     await new Promise(ok=>{ (function f(){ const p=Math.min(1,(performance.now()-t0)/1200); D.setAttribute('scale',(Math.sin(p*Math.PI)*60).toFixed(1)); A.style.opacity=1-Math.max(0,(p-.35)/.65); if(p<1) requestAnimationFrame(f); else ok(); })(); });
     D.setAttribute('scale','0'); }
   if(n===3){ noise(1.2,150,400,.12,.4); await Promise.all([anim(A,[{filter:'blur(0px)',opacity:1},{filter:'blur(18px)',opacity:0}],1300,'ease-in-out'), anim(B,[{filter:'blur(18px)'},{filter:'blur(0px)'}],1300,'ease-in-out')]); }
-  if(n===4){ tone(520,.5,.08); const c=`circle(75% at ${ox} ${oy})`, z=`circle(0% at ${ox} ${oy})`;
+  if(n===4){ tone(520,.5,.08); const c=`circle(75% at ${ox} ${oy})`;
     await anim(A,[{clipPath:c},{clipPath:`circle(9% at ${ox} ${oy})`}],550); await sleep(140);
     A.style.opacity=0; B.style.zIndex=3; tone(780,.6,.08); await anim(B,[{clipPath:`circle(9% at ${ox} ${oy})`},{clipPath:c}],650); }
   if(n===5){ noise(.25,3000,6000,.25,.8); await anim(fl,[{opacity:0},{opacity:1}],120,'ease-out'); A.style.opacity=0; await anim(fl,[{opacity:1},{opacity:0}],520,'ease-in'); }
@@ -106,21 +137,35 @@ async function run(n){
   if(n===9){ noise(.5,800,2500,.25,.7); B.style.zIndex=2; A.style.zIndex=1;
     await Promise.all([anim(A,[{transform:'translateX(0)',filter:'blur(0)'},{transform:'translateX(-60%)',filter:'blur(14px)'}],420,'cubic-bezier(.6,0,.4,1)'),
       anim(B,[{transform:'translateX(100%)',filter:'blur(14px)'},{transform:'translateX(0)',filter:'blur(0)'}],420,'cubic-bezier(.6,0,.4,1)')]); }
+  if(n>=10){ const V=ZOOM[T[n][0]], b=V.blur;
+    swell(V.ms/1000, .26, 2400 + 400*V.z);
+    A.style.transformOrigin=`${ox} ${oy}`; B.style.transformOrigin=`${ox} ${oy}`;
+    // старый кадр: наезд с ускорением, к концу тает (расфокус — во второй половине)
+    const out = anim(A,[{transform:'scale(1)',filter:'blur(0px)',opacity:1},{offset:.55,filter:'blur(0px)',opacity:1},{transform:`scale(${V.z})`,filter:`blur(${b}px)`,opacity:0}],V.ms,V.ease);
+    // новый кадр: продолжает движение — из чуть крупного и мутного в резкий
+    const inn = anim(B,[{transform:`scale(${V.inZ})`,filter:`blur(${b}px)`},{transform:'scale(1)',filter:'blur(0px)'}],V.ms*.8,'cubic-bezier(.15,.6,.3,1)',V.ms*.5);
+    await Promise.all([out, inn]); }
   idx=(idx+1)%IMG.length; A.getAnimations().forEach(a=>a.cancel()); B.getAnimations().forEach(a=>a.cancel());
   A.src=next; await A.decode().catch(()=>{}); reset(A); reset(B); B.style.opacity=0; busy=false;
 }
 function draw(){
   const box=document.getElementById('nums'); box.innerHTML='';
-  T.forEach((t,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=i+1; b.className=(i===cur?'cur ':'')+(marks[i]||''); b.onclick=()=>run(i); box.appendChild(b); });
-  const y=T.map((t,i)=>marks[i]==='yes'?`${i+1} ${t[0]}`:null).filter(Boolean), no=T.map((t,i)=>marks[i]==='no'?i+1:null).filter(Boolean);
+  T.forEach((t,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t[0]; b.className=(i>=10?'z ':'')+(i===cur?'cur ':'')+(marks[i]||''); b.onclick=()=>run(i); box.appendChild(b); });
+  const y=T.map((t,i)=>marks[i]==='yes'?`${t[0]} ${t[1]}`:null).filter(Boolean), no=T.map((t,i)=>marks[i]==='no'?t[0]:null).filter(Boolean);
   document.getElementById('sum').textContent = (y.length||no.length) ? `Да: ${y.join(', ')||'—'} · Нет: ${no.join(', ')||'—'}  (скажи это голосом в чат)` : '';
 }
 function mark(v){ if(cur<0) return; marks[cur]=v; try{ localStorage.setItem('vybor-perehody', JSON.stringify(marks)); }catch(e){} draw(); }
 document.getElementById('yes').onclick=()=>mark('yes'); document.getElementById('no').onclick=()=>mark('no');
 document.getElementById('rep').onclick=()=>{ if(cur>=0) run(cur); };
-st.addEventListener('click', e=>{ const r=st.getBoundingClientRect(); tap={x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height}; run(cur<0?0:cur); });
-document.getElementById('nums').addEventListener('click', ()=>{}, true);
-window.__perehody={run, T};
+/* тап — повтор текущего (первый раз — 4b); свайп — листать */
+let sx=null, sy=null, swiped=false;
+st.addEventListener('touchstart', e=>{ const p=e.changedTouches[0]; sx=p.clientX; sy=p.clientY; swiped=false; }, {passive:true});
+st.addEventListener('touchend', e=>{ if(sx===null) return; const p=e.changedTouches[0], dx=p.clientX-sx, dy=p.clientY-sy; sx=null;
+  if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.3){ swiped=true; const n=cur<0?10:(cur+(dx<0?1:-1)+T.length)%T.length; run(n); } }, {passive:true});
+st.addEventListener('click', e=>{ if(swiped){ swiped=false; return; } const r=st.getBoundingClientRect(); tap={x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height}; run(cur<0?11:cur); });
+addEventListener('keydown', e=>{ if(e.key==='ArrowRight') run(cur<0?10:(cur+1)%T.length); if(e.key==='ArrowLeft') run(cur<0?10:(cur-1+T.length)%T.length); });
+if(/[?&]dbg=1/.test(location.search)){ const d=document.createElement('div'); d.className='dbg'; document.body.appendChild(d); setInterval(()=>{ d.textContent=`звук: ${ctx?ctx.state:'нет'}`; },300); }
+window.__perehody={run, T, ctx:()=>ctx};
 draw();
 </script>
 </body>
