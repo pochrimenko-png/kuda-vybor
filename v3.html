@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="vybor-version" content="v3-srez-2026-12-07-2250">
+<meta name="vybor-version" content="v3-srez-2026-12-07-2254">
 <meta name="theme-color" content="#16151a">
 <link rel="icon" href="data:,">
 <title>Выбор · срез</title>
@@ -57,7 +57,11 @@ p{margin:0;line-height:1.55}
 .card:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .card.faded{opacity:.15!important;transition:opacity .25s;animation:none}
 .dive{position:fixed;z-index:5;border-radius:6px;overflow:hidden;pointer-events:none;will-change:transform,filter,opacity;transform-origin:50% 50%}
-.dive img{width:100%;height:100%;object-fit:cover;display:block}
+.dive img{width:100%;height:100%;object-fit:cover;display:block;will-change:transform}
+.dive5 .vig{position:absolute;inset:0;opacity:0;pointer-events:none;will-change:opacity;
+  background:radial-gradient(ellipse 62% 56% at 50% 50%, rgba(22,21,26,0) 30%, rgba(22,21,26,.55) 62%, #16151a 92%)}
+.ripple{position:fixed;z-index:7;pointer-events:none;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+  border:1.5px solid rgba(236,235,230,.8);box-shadow:0 0 8px rgba(236,235,230,.25);opacity:0;will-change:transform,opacity}
 .btn{appearance:none;border:1px solid var(--amber);background:var(--amber);color:var(--ground);font:500 14px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:14px 18px;border-radius:999px;cursor:pointer;text-decoration:none;display:inline-block}
 .btn.ghost{background:transparent;color:var(--amber)}
 .btn:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
@@ -192,13 +196,52 @@ function whoosh(depth, dur){
   g.gain.setValueAtTime(.002, t); g.gain.exponentialRampToValueAtTime(.18 + .05*depth, t + dur*.92); g.gain.exponentialRampToValueAtTime(.0005, t + dur + .7);
   src.connect(f); f.connect(g); g.connect(S.master); g.connect(S.verb); src.start(t); src.stop(t + dur + .8);
 }
+/* «Погружение»: капля на касание — мягкий «плюх» вниз по высоте, в эхо */
+function drop(){
+  if(!S.ctx || S.muted || S.ctx.state!=='running') return;
+  const ctx = S.ctx, t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 1400;
+  o.type = 'sine'; o.frequency.setValueAtTime(780, t); o.frequency.exponentialRampToValueAtTime(300, t + .16);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.075, t + .008); g.gain.exponentialRampToValueAtTime(.0005, t + .3);
+  o.connect(lp); lp.connect(g); g.connect(S.master); g.connect(S.verb); o.start(t); o.stop(t + .35);
+}
+/* «Погружение»: уход под воду — глухой шум под низким фильтром + низкий тон, без резкого верха */
+function sink(depth, dur){
+  if(!S.ctx || S.muted || S.ctx.state!=='running') return;
+  const ctx = S.ctx, t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = S.noiseBuf; f.type = 'lowpass'; f.Q.value = .5;
+  f.frequency.setValueAtTime(380, t); f.frequency.exponentialRampToValueAtTime(900 + 120*depth, t + dur*.85); f.frequency.exponentialRampToValueAtTime(260, t + dur + .8);
+  g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.075 + .012*depth, t + dur*.85); g.gain.exponentialRampToValueAtTime(.0005, t + dur + 1.1);
+  src.connect(f); f.connect(g); g.connect(S.master); g.connect(S.verb); src.start(t); src.stop(t + dur + 1.2);
+  const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(70, t + dur + .6);
+  og.gain.setValueAtTime(.0005, t); og.gain.exponentialRampToValueAtTime(.05, t + dur*.8); og.gain.exponentialRampToValueAtTime(.0005, t + dur + .9);
+  o.connect(og); og.connect(S.master); o.start(t); o.stop(t + dur + 1);
+}
+/* отклик телефона: Android — вибрация; iPhone (iOS 18+) — щелчок системного переключателя (единственный путь из браузера; проба) */
+const hap = (()=>{ let l = null;
+  return ()=>{ try{
+    if(navigator.vibrate){ navigator.vibrate(8); return; }
+    if(!l){ l = document.createElement('label'); l.setAttribute('aria-hidden','true'); l.style.cssText = 'position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';
+      const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch',''); i.tabIndex = -1; l.appendChild(i); document.body.appendChild(l); }
+    l.click();
+  }catch(e){} }; })();
+/* круги по воде от точки касания: только transform и opacity — дёшево для телефона */
+function ripple(x, y){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for(let i=0;i<3;i++){
+    const r = document.createElement('div'); r.className = 'ripple'; r.style.left = x+'px'; r.style.top = y+'px'; document.body.appendChild(r);
+    r.animate([{transform:'scale(.2)', opacity:.0}, {offset:.08, opacity:.85 - .2*i}, {transform:`scale(${16 - 3*i})`, opacity:0}],
+      {duration:1100 + 150*i, delay:120*i, easing:'cubic-bezier(.15,.6,.3,1)', fill:'both'}).finished.then(()=>r.remove(), ()=>r.remove());
+  }
+}
 /* финал: аккорд колокольчиками */
 function chord(){
   if(!S.ctx || S.muted || S.ctx.state!=='running') return;
   const ctx = S.ctx, t = ctx.currentTime + .05, r = S.mood ? S.mood.root : ROOT;
   [0,4,7,12,16].forEach((s,i)=>{
     const o = ctx.createOscillator(), g = ctx.createGain(); o.type='sine'; o.frequency.value = 2*r*Math.pow(2,s/12);
-    const st = t + i*.11; g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(.1, st+.02); g.gain.exponentialRampToValueAtTime(.0005, st+3.2);
+    const st = t + i*.11; g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(.07, st+.04); g.gain.exponentialRampToValueAtTime(.0005, st+3.2);
     o.connect(g); g.connect(S.arpBus); o.start(st); o.stop(st+3.3);
   });
 }
@@ -239,6 +282,13 @@ function grid(keys, onPick){
     b.style.setProperty('--d', (90*i)+'ms'); b.style.setProperty('--ox', ox[i]); b.style.setProperty('--oy', oy[i]); b.style.setProperty('--r', rot[i]);
     b.setAttribute('aria-label', N[k].w); b.dataset.k = k;
     b.innerHTML = `<img src="${SRC(k)}" alt=""><span>${N[k].w}</span>`;
+    // первая реакция — сразу на касание (pointerdown), не ждём отпускания: круги, капля, отклик, карточка чуть проседает
+    b.addEventListener('pointerdown', e=>{
+      if(g.dataset.lock || ZV !== '5') return;
+      ripple(e.clientX, e.clientY); drop(); hap();
+      b._press = b.animate([{transform:'scale(1)'}, {transform:'scale(.965)'}], {duration:140, easing:'cubic-bezier(.3,0,.3,1)', fill:'forwards'});
+    });
+    b.addEventListener('pointercancel', ()=>{ if(b._press){ b._press.reverse(); b._press = null; } }); // это была прокрутка, не выбор
     b.addEventListener('click', e=>{
       if(g.dataset.lock) return; g.dataset.lock = 1;
       g.querySelectorAll('.card').forEach(c=>{ if(c!==b) c.classList.add('faded'); });
@@ -260,9 +310,39 @@ const ZOOM = {
   '4f': {ms:1200, z:2.4,  ease:'cubic-bezier(.7,0,1,.45)',  blur:18, inZ:1.35, mix:.35},
   '4g': {ms:2000, z:1.3,  ease:'cubic-bezier(.45,0,.85,.55)', blur:24, inZ:1.15, mix:.15},
 };
-const ZV = (location.search.match(/[?&]z=(4[a-g])/)||[])[1] || '4e';
+const ZV = (location.search.match(/[?&]z=(4[a-g]|5)/)||[])[1] || '5';
+/* 5 «Погружение» (слово Павла 07.12 ~23:10): касание → круги по воде; карточка плывёт к центру и растёт, потом ускоряется внутрь;
+   картинка внутри приближается быстрее рамки (ныряем «сквозь»), края тонут в темноте; новое место всплывает из глубины.
+   Для телефона: только transform/opacity (без blur на большом слое), картинки уже раскодированы, одна анимация на слой */
+function dive5(card, then, ev){
+  const depth = path.length, ms = 1250 * (1 + .05*depth);
+  sink(depth, ms/1000);
+  const r = card.getBoundingClientRect(), d = document.createElement('div');
+  d.className = 'dive dive5'; d.innerHTML = `<img src="${SRC(card.dataset.k)}" alt=""><i class="vig"></i>`;
+  Object.assign(d.style, {left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
+  document.body.appendChild(d); card.style.visibility = 'hidden';
+  const vw = innerWidth, vh = innerHeight, cx = r.left + r.width/2, cy = r.top + r.height/2;
+  const dx = vw/2 - cx, dy = vh/2 - cy, cover = Math.max(vw/r.width, vh/r.height);
+  // путь: мягко к центру с ростом (до 35 %), дальше — разгон внутрь
+  d.animate([
+    {transform:'translate(0,0) scale(1)', borderRadius:'6px', easing:'cubic-bezier(.3,0,.4,1)'},
+    {offset:.35, transform:`translate(${dx*.75}px,${dy*.75}px) scale(${(1 + (cover-1)*.28).toFixed(3)})`, borderRadius:'14px', easing:'cubic-bezier(.6,0,1,.6)'},
+    {transform:`translate(${dx}px,${dy}px) scale(${(cover*2.1).toFixed(3)})`, borderRadius:'40px'}
+  ], {duration:ms, fill:'forwards'});
+  d.querySelector('img').animate([{transform:'scale(1)'}, {offset:.35, transform:'scale(1.06)'}, {transform:'scale(1.9)'}], {duration:ms, easing:'cubic-bezier(.5,0,.9,.5)', fill:'forwards'});
+  d.querySelector('.vig').animate([{opacity:0}, {offset:.3, opacity:.15}, {opacity:1}], {duration:ms, easing:'ease-in', fill:'forwards'});
+  const m0 = ms*.62;
+  d.animate([{opacity:1}, {opacity:0}], {duration:ms - m0 + 250, delay:m0, easing:'ease-in-out', fill:'both'});
+  setTimeout(()=>{
+    then(); scrollTo(0,0);
+    app.animate([{transform:'scale(1.12)', opacity:0}, {transform:'none', opacity:1}], {duration:ms*.7, easing:'cubic-bezier(.2,.6,.3,1)'});
+    bg.animate([{opacity:0}, {opacity:1}], {duration:ms*.8, easing:'ease-out'});
+  }, m0);
+  setTimeout(()=>d.remove(), ms + 320);
+}
 function dive(card, then, ev){
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(ZV === '5'){ if(reduce){ sink(path.length, .8); then(); } else dive5(card, then, ev); return; }
   const depth = path.length, V = ZOOM[ZV];
   const ms = V.ms * (1 + .06*depth); // глубже — чуть медленнее
   whoosh(depth, ms/1000);
@@ -308,9 +388,10 @@ function enter(){
     <div class="t1">Выбор · демо · мир растёт</div>
     <div class="t2">Куда заведёт тебя твой выбор</div>
     <div class="t3">коснись</div>`;
-  e.onclick = ()=>{
+  e.onclick = ev=>{
     if(e.dataset.go) return; e.dataset.go = 1;
-    audioInit(); setMood(D.root); if(S.ctx) S.ctx.resume().then(()=>whoosh(0, 1.1)).catch(()=>{});
+    if(ZV === '5'){ ripple(ev.clientX || innerWidth/2, ev.clientY || innerHeight/2); hap(); }
+    audioInit(); setMood(D.root); if(S.ctx) S.ctx.resume().then(()=>ZV==='5' ? (drop(), sink(0, 1.1)) : whoosh(0, 1.1)).catch(()=>{});
     e.classList.add('out'); setTimeout(()=>e.remove(), 1400);
     step(1);
   };
