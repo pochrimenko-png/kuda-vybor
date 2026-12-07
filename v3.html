@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="vybor-version" content="v3-srez-2026-12-07-2013">
+<meta name="theme-color" content="#16151a">
+<link rel="icon" href="data:,">
+<title>Выбор · срез</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="preload" as="image" href="v3/more-17a413.webp">
+<style>
+/* Срез v3 «Выбор»: ветка «Море», 5 шагов, пути сходятся. Плёночный кадр на тёмном столе (как v2.2) */
+:root{
+  --ground:#16151a; --frame:#211f26; --paper:#ecebe6; --dim:#a29fab; --amber:#d8b26e;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Consolas",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{background:var(--ground);color:var(--paper);font-family:var(--mono);-webkit-tap-highlight-color:transparent;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:max(28px,env(safe-area-inset-bottom,0px));overflow-x:hidden}
+.bg{position:fixed;inset:-40px;background-size:cover;background-position:center;filter:blur(28px) brightness(.34) saturate(.95);
+  opacity:0;transition:opacity 1s ease;z-index:0;pointer-events:none}
+.bg.on{opacity:1}
+.shell{position:relative;z-index:1;max-width:560px;margin:0 auto}
+.rail{position:fixed;z-index:4;left:max(3px,env(safe-area-inset-left,0px),calc(50vw - 302px));top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:7px;font-size:9px;color:var(--paper);letter-spacing:.04em;
+  opacity:.38;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.rail b{font-weight:500;display:block;transition:color .4s,opacity .4s;opacity:.55}
+.rail b.on{color:var(--amber);opacity:1}
+.rail b.done{opacity:.9}
+.rail i{display:block;width:1px;height:12px;background:currentColor;opacity:.35}
+.wrap{display:flex;flex-direction:column;gap:16px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);min-height:32px}
+.snd{appearance:none;background:transparent;border:1px solid #3a3742;color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;
+  padding:7px 11px;border-radius:999px;cursor:pointer}
+.snd.on{color:var(--amber);border-color:var(--amber)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,8vw,44px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:500;font-size:clamp(19px,5.4vw,26px);line-height:1.15;margin:0;text-wrap:balance}
+p{margin:0;line-height:1.55}
+.muted{color:var(--dim);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{position:relative;border:0;padding:0;margin:0;background:var(--frame);border-radius:6px;overflow:hidden;cursor:pointer;aspect-ratio:9/16;max-width:100%;
+  opacity:0;transform:scale(.55) rotate(var(--r,0deg));transform-origin:var(--ox,50%) var(--oy,50%);
+  animation:unfold .62s cubic-bezier(.2,1.5,.4,1) forwards;animation-delay:var(--d,0ms)}
+@keyframes unfold{to{opacity:1;transform:none}}
+.card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease}
+.card span{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 9px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper);
+  background:linear-gradient(transparent,rgba(10,10,12,.72));text-align:center}
+.card:hover img{transform:scale(1.03)}
+.card:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.card.faded{opacity:.15!important;transition:opacity .25s;animation:none}
+.dive{position:fixed;z-index:5;border-radius:6px;overflow:hidden;pointer-events:none;
+  transition:left var(--t) cubic-bezier(.7,0,.2,1),top var(--t) cubic-bezier(.7,0,.2,1),width var(--t) cubic-bezier(.7,0,.2,1),height var(--t) cubic-bezier(.7,0,.2,1),border-radius var(--t),opacity .45s ease calc(var(--t) - .12s)}
+.dive img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1);transition:transform calc(var(--t) + .5s) ease}
+.dive.go img{transform:scale(var(--z,1.35))}
+.btn{appearance:none;border:1px solid var(--amber);background:var(--amber);color:var(--ground);font:500 14px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:14px 18px;border-radius:999px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--amber)}
+.btn:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+/* вход: кадр на весь экран и «коснись» */
+.enter{position:fixed;inset:0;z-index:6;background:#000;cursor:pointer;border:0;padding:0;margin:0;width:100%;display:block;color:var(--paper);font-family:var(--mono)}
+.enter img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:breathe 9s ease-in-out infinite alternate}
+@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.06)}}
+.enter .veil{position:absolute;inset:0;background:linear-gradient(rgba(10,10,12,.35),transparent 28%,transparent 62%,rgba(10,10,12,.7))}
+.enter .t1{position:absolute;left:0;right:0;top:max(28px,env(safe-area-inset-top,0px));text-align:center;font-size:11px;letter-spacing:.22em;text-transform:uppercase;opacity:.85}
+.enter .t2{position:absolute;left:20px;right:20px;top:calc(max(28px,env(safe-area-inset-top,0px)) + 54px);text-align:center;font-family:var(--display);font-weight:700;font-size:clamp(26px,7.4vw,40px);line-height:1.08;text-wrap:balance}
+.enter .t3{position:absolute;left:0;right:0;bottom:max(28px,env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--amber);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.enter.out{transition:opacity .9s ease .35s,transform 1.25s cubic-bezier(.6,0,.2,1);opacity:0;transform:scale(1.5);pointer-events:none}
+.hero{position:relative;border-radius:8px;overflow:hidden;aspect-ratio:9/16;max-height:44vh;max-width:100%;margin:0 auto;background:var(--frame);animation:rise .9s ease both}
+@keyframes rise{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+.coord{position:absolute;left:0;right:0;top:46%;text-align:center;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--paper);text-shadow:0 1px 6px rgba(0,0,0,.6);padding:0 8px}
+.rare{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.note{font-size:11px;color:var(--dim);letter-spacing:.04em;line-height:1.5}
+.postcard{display:none;flex-direction:column;gap:10px;align-items:center}
+.postcard.on{display:flex}
+.postcard img{width:min(100%,300px);border-radius:8px;display:block;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.copied{font-size:12px;color:var(--amber);min-height:1em;line-height:1.5;text-align:center}
+.fade-in{animation:fadein .5s ease both}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.card,.enter img{animation:none;opacity:1;transform:none}.dive,.dive img,.hero,.fade-in,.enter.out{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Шаг пути"></nav>
+  <main class="wrap" id="app" aria-live="polite"></main>
+</div>
+<script>
+const D = {"root": "more", "q": ["", "Что видишь?", "Куда шагнёшь?", "Что находишь?", "Где остаёшься?"], "paths": 256, "img": {"more": "v3/more-17a413.webp", "mayak": "v3/mayak-95f30b.webp", "lodka": "v3/lodka-2756fa.webp", "sledy": "v3/sledy-7498a0.webp", "okno": "v3/okno-0378e2.webp", "lestnica": "v3/lestnica-b56918.webp", "veslo": "v3/veslo-4b1a23.webp", "gorizont": "v3/gorizont-623af6.webp", "rakushka": "v3/rakushka-690c91.webp", "chaiki": "v3/chaiki-bf4d9d.webp", "pirs": "v3/pirs-564087.webp", "fonar": "v3/fonar-251d8a.webp", "yakor": "v3/yakor-286430.webp", "ostrov": "v3/ostrov-70ba89.webp", "butylka": "v3/butylka-77d266.webp", "kit": "v3/kit-ae6f91.webp", "dyuna": "v3/dyuna-17ebf7.webp", "svet": "v3/svet-b2e34f.webp", "shtil": "v3/shtil-aa1b78.webp", "dom": "v3/dom-fc7322.webp", "zakat": "v3/zakat-01ea60.webp", "luna": "v3/luna-a76fcc.webp", "parus": "v3/parus-4e2727.webp"}, "nodes": {"more": {"w": "Море", "l": 0, "links": ["mayak", "lodka", "sledy", "okno"]}, "mayak": {"w": "Маяк", "l": 1, "links": ["lestnica", "chaiki", "gorizont", "pirs"]}, "lodka": {"w": "Лодка", "l": 1, "links": ["veslo", "gorizont", "chaiki", "pirs"]}, "sledy": {"w": "Следы", "l": 1, "links": ["rakushka", "chaiki", "pirs", "lestnica"]}, "okno": {"w": "Окно", "l": 1, "links": ["rakushka", "gorizont", "veslo", "lestnica"]}, "lestnica": {"w": "Лестница", "l": 2, "links": ["fonar", "yakor", "ostrov", "butylka"]}, "veslo": {"w": "Весло", "l": 2, "links": ["ostrov", "kit", "butylka", "yakor"]}, "gorizont": {"w": "Горизонт", "l": 2, "links": ["kit", "ostrov", "yakor", "dyuna"]}, "rakushka": {"w": "Ракушка", "l": 2, "links": ["butylka", "dyuna", "fonar", "kit"]}, "chaiki": {"w": "Чайки", "l": 2, "links": ["ostrov", "dyuna", "fonar", "kit"]}, "pirs": {"w": "Пирс", "l": 2, "links": ["butylka", "fonar", "yakor", "dyuna"]}, "fonar": {"w": "Фонарь", "l": 3, "links": ["svet", "dom", "luna", "parus"]}, "yakor": {"w": "Якорь", "l": 3, "links": ["luna", "shtil", "zakat", "svet"]}, "ostrov": {"w": "Остров", "l": 3, "links": ["dom", "shtil", "parus", "zakat"]}, "butylka": {"w": "Бутылка", "l": 3, "links": ["dom", "svet", "zakat", "luna"]}, "kit": {"w": "Кит", "l": 3, "links": ["shtil", "parus", "luna", "zakat"]}, "dyuna": {"w": "Дюна", "l": 3, "links": ["zakat", "parus", "svet", "shtil"]}, "svet": {"w": "Свет", "l": 4, "links": []}, "shtil": {"w": "Штиль", "l": 4, "links": []}, "dom": {"w": "Дом", "l": 4, "links": []}, "zakat": {"w": "Закат", "l": 4, "links": []}, "luna": {"w": "Луна", "l": 4, "links": []}, "parus": {"w": "Парус", "l": 4, "links": []}}, "t": {"fin": {"svet": {"t": "Свет", "x": "Ты светишь всем подряд. Сегодня — только своим."}, "shtil": {"t": "Штиль", "x": "Ветра нет. Это не скука — это ты наконец слышишь себя."}, "dom": {"t": "Дом", "x": "Одно окно горит. Значит, тебя ждут — даже если это ты сам."}, "zakat": {"t": "Закат", "x": "День сделан. Не дописывай его ночью."}, "luna": {"t": "Луна", "x": "Свет не твой, а дорожка по воде — твоя. Иди."}, "parus": {"t": "Парус", "x": "Ветер будет. Твоё дело — поднять парус заранее."}}, "first": {"mayak": "Начал с маяка — тебе нужен ориентир.", "lodka": "Начал с лодки — тебе тесно на берегу.", "sledy": "Начал со следов — тебе важно, кто прошёл до тебя.", "okno": "Начал с окна — ты смотришь на море с чаем. Мудро."}, "find": {"fonar": "Нашёл фонарь: ты сам себе свет.", "yakor": "Нашёл якорь: держишься крепче, чем думаешь. Иногда его стоит поднять.", "ostrov": "Нашёл остров: тебе нужен свой — хотя бы на вечер.", "butylka": "Нашёл бутылку: кто-то ждёт от тебя пару слов. Напиши первым.", "kit": "Нашёл кита: большое рядом, просто под водой.", "dyuna": "Нашёл дюну: всё сыпется? Так дюны и растут."}}};
+const N = D.nodes, app = document.getElementById('app'), rail = document.getElementById('rail'), bg = document.getElementById('bg');
+const SRC = k => D.img[k];
+const STEPS = 4; // выборов после входа
+let path = [];
+
+/* ---------- Звук: амбиент моря на Web Audio, нарастает с глубиной ---------- */
+const MUTE_KEY = 'vybor3-mute';
+const S = {ctx:null, muted:false, mood:null, pad:[], arpT:null, nextT:0, depth:0};
+try{ S.muted = localStorage.getItem(MUTE_KEY)==='1'; }catch(e){}
+const SCALE = [0,2,4,7,9], ROOT = 146.83; // ре мажорная пентатоника — море
+const STEP_SHIFT = [1, 1.122, 1.26, 1.335, 1.498]; // от слоя к слою тональность поднимается
+function hash(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); }
+function moodFor(k){
+  const n = N[k], d = n.l, h = hash(k);
+  return {root: ROOT*STEP_SHIFT[d]*[1,.94,1.06,1][h%4], cut: 1300 + 520*d, beat: 1.75 - .22*d, noise: 450 + 120*(h%5), nl: .05 - .006*d, sparkle: d>=2, depth: d};
+}
+function audioInit(){
+  if(S.ctx || S.muted) return;
+  const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+  try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} // iOS 17+: играть и при выключенном звонке
+  const ctx = S.ctx = new AC();
+  try{ const b = ctx.createBuffer(1,1,22050), s = ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); }catch(e){} // разблокировка старых iOS
+  if(ctx.state !== 'running') ctx.resume();
+  S.master = ctx.createGain(); S.master.gain.value = 0;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -24; comp.ratio.value = 4;
+  S.analyser = ctx.createAnalyser(); S.analyser.fftSize = 512;
+  S.master.connect(comp); comp.connect(S.analyser); S.analyser.connect(ctx.destination);
+  const len = ctx.sampleRate*3.2, ir = ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){ const d=ir.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); }
+  S.verb = ctx.createConvolver(); S.verb.buffer = ir;
+  const wet = ctx.createGain(); wet.gain.value = .55; S.verb.connect(wet); wet.connect(S.master);
+  S.filt = ctx.createBiquadFilter(); S.filt.type='lowpass'; S.filt.Q.value=.7; S.filt.frequency.value=900;
+  S.padBus = ctx.createGain(); S.padBus.gain.value = .5;
+  S.filt.connect(S.padBus); S.padBus.connect(S.master); S.padBus.connect(S.verb);
+  const nb = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate), nd = nb.getChannelData(0);
+  for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+  S.noiseBuf = nb;
+  const ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true;
+  S.nf = ctx.createBiquadFilter(); S.nf.type='bandpass'; S.nf.Q.value=.6;
+  S.ng = ctx.createGain(); S.ng.gain.value = 0;
+  const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .09; lg.gain.value = .5;
+  S.nAmp = ctx.createGain(); S.nAmp.gain.value = 1; lfo.connect(lg); lg.connect(S.nAmp.gain);
+  ns.connect(S.nf); S.nf.connect(S.nAmp); S.nAmp.connect(S.ng); S.ng.connect(S.master); S.ng.connect(S.verb);
+  ns.start(); lfo.start();
+  S.dly = ctx.createDelay(2); S.dly.delayTime.value = .42; const fb = ctx.createGain(); fb.gain.value = .35;
+  S.dly.connect(fb); fb.connect(S.dly); S.dly.connect(S.master); S.dly.connect(S.verb);
+  S.arpBus = ctx.createGain(); S.arpBus.gain.value = .22; S.arpBus.connect(S.master); S.arpBus.connect(S.dly); S.arpBus.connect(S.verb);
+  S.master.gain.setTargetAtTime(.62, ctx.currentTime, 1.0);
+  S.nextT = ctx.currentTime + .3;
+  S.arpT = setInterval(arpTick, 120);
+  setMood(S.pendingKey || D.root);
+  soundBtn();
+}
+function setMood(key){
+  S.pendingKey = key;
+  if(!S.ctx) return;
+  const ctx = S.ctx, t = ctx.currentTime, m = S.mood = moodFor(key);
+  S.filt.frequency.setTargetAtTime(m.cut, t, 1.5);
+  S.nf.frequency.setTargetAtTime(m.noise, t, 1.5);
+  S.ng.gain.setTargetAtTime(Math.max(.015, m.nl), t, 2);
+  S.dly.delayTime.setTargetAtTime(Math.min(1.5, m.beat/2), t, .8);
+  S.pad.forEach(v=>{ v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 1.2); v.o.forEach(o=>o.stop(t+6)); });
+  const g = ctx.createGain(); g.gain.value = 0; g.connect(S.filt);
+  const notes = [0, SCALE[2], 7, 12].map(s=>2*m.root*Math.pow(2,s/12));
+  const o = notes.map((f,i)=>{ const x = ctx.createOscillator(); x.type = 'sine'; x.frequency.value = f; x.detune.value = (i%2?7:-7);
+    const vg = ctx.createGain(); vg.gain.value = .14; x.connect(vg); vg.connect(g); x.start(t); return x; });
+  g.gain.setTargetAtTime(1, t+.2, 1.6);
+  S.pad = [{g, o}];
+}
+function arpTick(){
+  if(!S.ctx || !S.mood || S.ctx.state!=='running') return;
+  const ctx = S.ctx, m = S.mood;
+  while(S.nextT < ctx.currentTime + .4){
+    if(Math.random() < (m.sparkle ? .78 : .5)){
+      const deg = SCALE[Math.floor(Math.random()*SCALE.length)], oct = m.sparkle && Math.random()<.4 ? 3 : 2;
+      const f = m.root*Math.pow(2, deg/12 + oct), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f; g.gain.value = 0;
+      g.gain.setValueAtTime(0, S.nextT); g.gain.linearRampToValueAtTime(.09, S.nextT+.03); g.gain.exponentialRampToValueAtTime(.0005, S.nextT + m.beat*1.6);
+      o.connect(g); g.connect(S.arpBus); o.start(S.nextT); o.stop(S.nextT + m.beat*1.7);
+    }
+    S.nextT += m.beat * (Math.random()<.2 ? 1.5 : 1);
+  }
+}
+/* нырок: вдох шума вверх по фильтру, глубже с каждым шагом */
+function whoosh(depth, dur){
+  if(!S.ctx || S.muted || S.ctx.state!=='running') return;
+  const ctx = S.ctx, t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = S.noiseBuf; f.type = 'bandpass'; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(1800 + 500*depth, t + dur*.85);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16 + .05*depth, t + dur*.6); g.gain.exponentialRampToValueAtTime(.0005, t + dur + .5);
+  src.connect(f); f.connect(g); g.connect(S.master); g.connect(S.verb); src.start(t); src.stop(t + dur + .6);
+}
+/* финал: аккорд колокольчиками */
+function chord(){
+  if(!S.ctx || S.muted || S.ctx.state!=='running') return;
+  const ctx = S.ctx, t = ctx.currentTime + .05, r = S.mood ? S.mood.root : ROOT;
+  [0,4,7,12,16].forEach((s,i)=>{
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type='sine'; o.frequency.value = 2*r*Math.pow(2,s/12);
+    const st = t + i*.11; g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(.1, st+.02); g.gain.exponentialRampToValueAtTime(.0005, st+3.2);
+    o.connect(g); g.connect(S.arpBus); o.start(st); o.stop(st+3.3);
+  });
+}
+function soundToggle(){
+  S.muted = !S.muted;
+  try{ localStorage.setItem(MUTE_KEY, S.muted?'1':'0'); }catch(e){}
+  if(S.muted){ if(S.ctx){ S.master.gain.setTargetAtTime(0, S.ctx.currentTime, .15); setTimeout(()=>S.muted && S.ctx.suspend(), 600); } }
+  else { if(!S.ctx) audioInit(); else { S.ctx.resume(); S.master.gain.setTargetAtTime(.62, S.ctx.currentTime, .6); } }
+  soundBtn();
+}
+function soundBtn(){
+  const b = document.getElementById('snd'); if(!b) return;
+  const on = !S.muted && S.ctx; b.classList.toggle('on', !!on);
+  b.textContent = S.muted ? 'без звука' : (S.ctx ? 'звук ♪' : 'звук');
+  b.setAttribute('aria-pressed', S.muted ? 'false' : 'true');
+}
+['touchend','click'].forEach(ev=>document.addEventListener(ev, ()=>{ if(S.muted) return; if(!S.ctx) audioInit(); else if(S.ctx.state!=='running') S.ctx.resume(); }, {capture:true}));
+document.addEventListener('visibilitychange', ()=>{ if(!S.ctx) return; if(document.hidden) S.ctx.suspend(); else if(!S.muted) S.ctx.resume(); });
+window.__vybor = S; // для проверки: состояние звука и уровень
+
+/* ---------- Экран ---------- */
+const loaded = new Set();
+function preload(keys){ keys.forEach(k=>{ if(loaded.has(k)) return; loaded.add(k); const i = new Image(); i.decoding='async'; i.src = SRC(k); }); }
+function nextLayer(keys){ return [...new Set(keys.flatMap(k=>N[k].links))]; }
+function setRail(n){
+  rail.innerHTML = [1,2,3,4].map(i=>`<b class="${i===n?'on':(i<n?'done':'')}">${String(i).padStart(2,'0')}</b>`).join('<i></i>') + (n===5?'<i></i><b class="on">★</b>':'');
+  rail.setAttribute('aria-label', n<=STEPS ? `Шаг ${n} из ${STEPS}` : 'Итог');
+}
+function bar(){ return `<div class="top"><span>Выбор · Море</span><button class="snd" id="snd" type="button">звук</button></div>`; }
+function mount(html){ app.innerHTML = bar() + html; document.getElementById('snd').onclick = soundToggle; soundBtn(); }
+function setBg(k){ if(!k){ bg.classList.remove('on'); return; } bg.style.backgroundImage = `url("${SRC(k)}")`; bg.classList.add('on'); }
+
+function grid(keys, onPick){
+  const g = document.createElement('div'); g.className='grid';
+  const ox = ['100%','0%','100%','0%'], oy = ['100%','100%','0%','0%'], rot = ['-6deg','5deg','4deg','-5deg'];
+  keys.forEach((k,i)=>{
+    const b = document.createElement('button'); b.className='card'; b.type='button';
+    b.style.setProperty('--d', (90*i)+'ms'); b.style.setProperty('--ox', ox[i]); b.style.setProperty('--oy', oy[i]); b.style.setProperty('--r', rot[i]);
+    b.setAttribute('aria-label', N[k].w); b.dataset.k = k;
+    b.innerHTML = `<img src="${SRC(k)}" alt=""><span>${N[k].w}</span>`;
+    b.addEventListener('click', ()=>{
+      if(g.dataset.lock) return; g.dataset.lock = 1;
+      g.querySelectorAll('.card').forEach(c=>{ if(c!==b) c.classList.add('faded'); });
+      dive(b, ()=>onPick(k));
+    });
+    g.appendChild(b);
+  });
+  return g;
+}
+function dive(card, then){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const depth = path.length; // 0..3: глубже — медленнее и сильнее наезд
+  const t = .62 + .1*depth;
+  whoosh(depth, t);
+  if(reduce){ then(); return; }
+  const r = card.getBoundingClientRect(), d = document.createElement('div');
+  d.className = 'dive'; d.innerHTML = `<img src="${SRC(card.dataset.k)}" alt="">`;
+  d.style.setProperty('--t', t+'s'); d.style.setProperty('--z', (1.3 + .08*depth).toFixed(2));
+  Object.assign(d.style, {left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
+  document.body.appendChild(d);
+  const vw = innerWidth, vh = innerHeight, h = Math.min(vh, vw*16/9), w = h*9/16;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    d.classList.add('go');
+    Object.assign(d.style, {left:(vw-w)/2+'px', top:(vh-h)/2+'px', width:w+'px', height:h+'px', borderRadius:'0px'});
+  }));
+  setTimeout(()=>{ then(); scrollTo(0,0); d.style.opacity = '0'; }, t*1000 + 20);
+  setTimeout(()=>d.remove(), t*1000 + 700);
+}
+
+function enter(){
+  path = []; setRail(0); setBg(null);
+  app.innerHTML = '';
+  const e = document.createElement('button'); e.className = 'enter'; e.type = 'button'; e.id = 'enter';
+  e.setAttribute('aria-label', 'Коснись, чтобы войти');
+  e.innerHTML = `<img src="${SRC(D.root)}" alt=""><div class="veil"></div>
+    <div class="t1">Выбор · демо · мир растёт</div>
+    <div class="t2">Куда заведёт тебя твой выбор</div>
+    <div class="t3">коснись</div>`;
+  e.onclick = ()=>{
+    audioInit(); setMood(D.root); whoosh(0, 1.1);
+    e.classList.add('out'); setTimeout(()=>e.remove(), 1400);
+    step(1);
+  };
+  document.body.appendChild(e);
+  preload(N[D.root].links);
+}
+function step(n){
+  setRail(n);
+  const parent = path.length ? path[path.length-1] : D.root;
+  const keys = N[parent].links;
+  setBg(parent);
+  mount(`<h2 class="fade-in">${n===1 ? 'Море.' : N[parent].w + '.'} ${D.q[n]}</h2>`);
+  app.appendChild(grid(keys, k=>{
+    path.push(k); setMood(k);
+    if(n<STEPS){ preload(N[k].links); step(n+1); } else result(k);
+  }));
+  preload(nextLayer(keys)); // следующий слой — только места, видимые с этих карточек
+}
+function result(k){
+  setRail(5); setBg(k); chord();
+  const f = D.t.fin[k], first = D.t.first[path[0]], find = D.t.find[path[2]];
+  const way = path.map(x=>N[x].w).join(' → ');
+  mount(`
+    <div class="hero"><img src="${SRC(k)}" alt=""><div class="coord">${way}</div></div>
+    <p class="muted fade-in">Где ты остаёшься</p>
+    <h1 class="fade-in">${f.t}</h1>
+    <p class="fade-in">${f.x}</p>
+    <p class="muted fade-in">${first} ${find}</p>
+    <p class="rare fade-in">Твой путь — 1 из ${D.paths}</p>
+    <div class="row">
+      <button class="btn" id="card" type="button">Открытка</button>
+      <button class="btn ghost" id="again" type="button">Ещё раз</button>
+    </div>
+    <div class="postcard" id="pc"><img id="pcimg" alt="Открытка: ${f.t}"><div class="row"><button class="btn" id="save" type="button">Сохранить</button></div><div class="copied" id="copied"></div></div>
+    <p class="note">Демоверсия: одна ветка из четырёх, мир растёт каждый день. Кадры нарисовал ИИ на нашем компьютере · Powered by Stability AI.</p>`);
+  const job = makeCard(k, f, first, find, way); // открытку рисуем заранее, до нажатия
+  document.getElementById('again').onclick = ()=>{ scrollTo(0,0); enter(); };
+  document.getElementById('card').onclick = async ()=>{
+    const pc = document.getElementById('pc'), out = document.getElementById('copied');
+    pc.classList.add('on'); out.textContent = 'Рисую…';
+    try{ const c = await job; document.getElementById('pcimg').src = c.url; out.textContent = 'Нажми «Сохранить» или подержи палец на картинке'; }
+    catch(e){ out.textContent = 'Открытка не нарисовалась: ' + (e && e.message || e); }
+    pc.scrollIntoView({behavior:'smooth', block:'center'});
+  };
+  document.getElementById('save').onclick = async ()=>{
+    const out = document.getElementById('copied');
+    try{
+      const c = await job, file = new File([c.blob], `vybor-${k}.png`, {type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        try{ await navigator.share({files:[file]}); out.textContent = 'Готово'; return; }catch(e){ if(e && e.name==='AbortError') return; }
+      }
+      const a = document.createElement('a'); a.href = c.url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+      out.textContent = 'Скачано. На телефоне — подержи палец на картинке → «Сохранить».';
+    }catch(e){ out.textContent = 'Подержи палец на картинке → «Сохранить»'; }
+  };
+}
+
+/* ---------- Открытка 1080×1920: кадр, строка о тебе, «1 из N» ---------- */
+function loadImg(src){ return new Promise((ok,no)=>{ const i = new Image(); i.onload = ()=>ok(i); i.onerror = ()=>no(new Error('кадр не загрузился')); i.src = src; }); }
+function wrap(ctx, text, maxW){
+  const words = text.split(' '), lines = []; let cur = '';
+  words.forEach(w=>{ const t = cur ? cur+' '+w : w; if(ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t; });
+  if(cur) lines.push(cur); return lines;
+}
+async function makeCard(k, f, first, find, way){
+  const sample = 'ШтильСветДомЗакатЛунаРассветёй1→';
+  try{ await Promise.all([document.fonts.load(`700 120px Unbounded`, sample), document.fonts.load(`500 40px "IBM Plex Mono"`, sample), document.fonts.load(`400 40px "IBM Plex Mono"`, sample)]); }catch(e){}
+  const img = await loadImg(SRC(k));
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const s = Math.max(W/img.naturalWidth, H/img.naturalHeight), iw = img.naturalWidth*s, ih = img.naturalHeight*s;
+  x.drawImage(img, (W-iw)/2, (H-ih)/2, iw, ih);
+  let g = x.createLinearGradient(0, H*.42, 0, H); g.addColorStop(0,'rgba(14,13,18,0)'); g.addColorStop(.45,'rgba(14,13,18,.62)'); g.addColorStop(1,'rgba(14,13,18,.9)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  g = x.createLinearGradient(0, 0, 0, 380); g.addColorStop(0,'rgba(14,13,18,.5)'); g.addColorStop(1,'rgba(14,13,18,0)'); x.fillStyle = g; x.fillRect(0,0,W,380);
+  const M = 96, maxW = W - 2*M; // поля под зоны сторис: верх 250, низ 340 не заняты главным
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.fillStyle = 'rgba(236,235,230,.82)'; x.font = `500 30px "IBM Plex Mono", monospace`;
+  x.fillText('ВЫБОР · МОРЕ', M, 300);
+  // снизу вверх: подпись, путь, строки, слово
+  let y = H - 360;
+  x.fillStyle = '#d8b26e'; x.font = `500 34px "IBM Plex Mono", monospace`;
+  x.fillText(`1 ИЗ ${D.paths} ПУТЕЙ`, M, y); y -= 62;
+  x.fillStyle = 'rgba(236,235,230,.75)'; x.font = `400 28px "IBM Plex Mono", monospace`;
+  const wl = wrap(x, way.toUpperCase(), maxW); for(let i=wl.length-1;i>=0;i--){ x.fillText(wl[i], M, y); y -= 42; }
+  y -= 26;
+  x.fillStyle = 'rgba(236,235,230,.86)'; x.font = `400 36px "IBM Plex Mono", monospace`;
+  const al = wrap(x, first + ' ' + find, maxW); for(let i=al.length-1;i>=0;i--){ x.fillText(al[i], M, y); y -= 52; }
+  y -= 24;
+  x.fillStyle = '#ecebe6'; x.font = `500 46px "IBM Plex Mono", monospace`;
+  const fl = wrap(x, f.x, maxW); for(let i=fl.length-1;i>=0;i--){ x.fillText(fl[i], M, y); y -= 64; }
+  y -= 30;
+  x.font = `700 132px Unbounded, "Arial Black", sans-serif`; let fs = 132;
+  while(x.measureText(f.t).width > maxW && fs > 60){ fs -= 6; x.font = `700 ${fs}px Unbounded, "Arial Black", sans-serif`; }
+  x.fillText(f.t, M, y);
+  const blob = await new Promise((ok,no)=>c.toBlob(b=>b ? ok(b) : no(new Error('toBlob')), 'image/png'));
+  return {blob, url: URL.createObjectURL(blob)};
+}
+window.__srez = {D, path:()=>path, makeCard};
+enter();
+</script>
+</body>
+</html>
