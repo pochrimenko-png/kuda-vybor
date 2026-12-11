@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0d11">
+<link rel="icon" href="data:,">
+<title>Somivu · проба пути</title>
+<style>
+/* Проба одного пути (11.12): кадр → четыре карточки → склейка по роли хода. Только transform, opacity и clip-path на больших слоях */
+:root{--ground:#0e0d11;--paper:#ecebe6;--dim:#a29fab;--mono:ui-monospace,"SF Mono","Consolas",monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ground);color:var(--paper);font-family:var(--mono);overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.full,.cut{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.full img,.cut img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;will-change:transform,opacity}
+.full{z-index:1}
+.veil{position:fixed;inset:0;z-index:2;background:rgba(8,8,11,.62);opacity:0;pointer-events:none;will-change:opacity}
+.cut{z-index:5;will-change:clip-path}
+.flash{position:fixed;inset:0;z-index:8;background:#fff;opacity:0;pointer-events:none}
+.stage{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
+.grid{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,calc((100svh - 64px) * 9 / 32 * 2 + 10px),520px)}
+.card{position:relative;appearance:none;border:0;padding:0;margin:0;background:#1d1b22;border-radius:6px;overflow:hidden;cursor:pointer;aspect-ratio:9/16;
+  opacity:0;transform:scale(.97);animation:calmin .9s cubic-bezier(.25,.1,.25,1) forwards;animation-delay:var(--d,0ms)}
+@keyframes calmin{to{opacity:1;transform:none}}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card span{position:absolute;left:0;right:0;bottom:0;padding:22px 8px 9px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-align:center;
+  background:linear-gradient(transparent,rgba(10,10,12,.7))}
+.grid .card:nth-child(n+3) span{top:0;bottom:auto;padding:9px 8px 22px;background:linear-gradient(rgba(10,10,12,.7),transparent)}
+/* открытая карточка «дышит» — без текста, едва заметно */
+.card.live.ready img{animation:breath 3.4s ease-in-out infinite}
+@keyframes breath{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.035);filter:brightness(1.1)}}
+.card.gone{transition:opacity .4s cubic-bezier(.4,0,.2,1);opacity:0!important}
+/* номер шага — в перекрестии сетки, спокойно (слово Павла 11.12) */
+.num{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:12px;letter-spacing:.06em;color:var(--paper);
+  background:rgba(14,13,17,.72);box-shadow:0 0 0 1px rgba(236,235,230,.16);pointer-events:none;opacity:0;transition:opacity .7s ease}
+.num.on{opacity:.82}
+.enter{position:fixed;inset:0;z-index:9;border:0;padding:0;margin:0;width:100%;background:transparent;color:var(--paper);font-family:var(--mono);cursor:pointer}
+.enter .t1{position:absolute;left:16px;right:16px;bottom:max(34px,env(safe-area-inset-bottom,0px));text-align:center;font-size:11px;letter-spacing:.12em;opacity:.85;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.enter .t2{position:absolute;left:0;right:0;bottom:calc(max(34px,env(safe-area-inset-bottom,0px)) + 30px);text-align:center;font-size:11px;letter-spacing:.3em;text-transform:uppercase;animation:pulse 1.8s ease-in-out infinite;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+@keyframes pulse{50%{opacity:.35}}
+.enter.out{transition:opacity .9s ease;opacity:0;pointer-events:none}
+.ver{position:fixed;right:max(10px,env(safe-area-inset-right,0px));top:max(8px,env(safe-area-inset-top,0px));z-index:10;font-size:10px;opacity:.45;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.end{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom,0px));z-index:7;text-align:center;opacity:0;transition:opacity 1.4s ease}
+.end.on{opacity:1}
+.end button{appearance:none;background:rgba(14,13,17,.45);border:1px solid rgba(236,235,230,.35);color:var(--paper);font:500 11px var(--mono);letter-spacing:.18em;text-transform:uppercase;padding:10px 16px;border-radius:999px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.card,.card.live.ready img,.enter .t2{animation:none;opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="full" id="full"><img id="fullimg" alt=""></div>
+<div class="veil" id="veil"></div>
+<div class="stage" id="stage"></div>
+<div class="flash" id="flash"></div>
+<div class="ver" id="ver"></div>
+<script>
+const D = {"w": {"more": "Море", "mayak": "Маяк", "lodka": "Лодка", "sledy": "Следы", "okno": "Окно", "veslo": "Весло", "gorizont": "Горизонт", "chaiki": "Чайки", "pirs": "Пирс", "ostrov": "Остров", "kit": "Кит", "butylka": "Бутылка", "yakor": "Якорь", "shtil": "Штиль", "parus": "Парус", "luna": "Луна", "zakat": "Закат"}, "l": {"more": 0, "mayak": 1, "lodka": 1, "sledy": 1, "okno": 1, "veslo": 2, "gorizont": 2, "chaiki": 2, "pirs": 2, "ostrov": 3, "kit": 3, "butylka": 3, "yakor": 3, "shtil": 4, "parus": 4, "luna": 4, "zakat": 4}, "shagi": [{"iz": "more", "karty": ["mayak", "lodka", "sledy", "okno"], "vybor": "lodka", "rol": "s", "skleyka": "forma"}, {"iz": "lodka", "karty": ["veslo", "gorizont", "chaiki", "pirs"], "vybor": "veslo", "rol": "g", "skleyka": "naezd"}, {"iz": "veslo", "karty": ["ostrov", "kit", "butylka", "yakor"], "vybor": "kit", "rol": "n", "skleyka": "zvuk_vspyshka"}, {"iz": "kit", "karty": ["shtil", "parus", "luna", "zakat"], "vybor": "parus", "rol": "d", "skleyka": "provodka"}], "rifmy": {"more": {"vyhod": [0.5, 0.6, 0.14, 0.56]}, "lodka": {"vyhod": [0.74, 0.8, 0.36, 0.22], "predmet": [0.5, 0.58, 0.26, 0.34]}, "veslo": {"vyhod": [0.42, 0.78, 0.36, 0.1], "predmet": [0.6, 0.76, 0.72, 0.22]}, "kit": {"vyhod": [0.5, 0.52, 0.56, 0.32], "predmet": [0.5, 0.62, 0.56, 0.36]}, "parus": {"predmet": [0.5, 0.53, 0.32, 0.32]}}, "kadr": [512, 896]};
+const V = (location.search.match(/[?&]v=([ab])/i)||[])[1]?.toLowerCase() || 'a';
+const SRC = k => `put/${V}_${k}.webp`;
+const $ = id => document.getElementById(id);
+const full = $('full'), fullimg = $('fullimg'), veil = $('veil'), stage = $('stage'), flash = $('flash');
+$('ver').textContent = V === 'a' ? 'А' : 'Б';
+const EASE = 'cubic-bezier(.45,0,.1,1)'; // из v9: мягкий разгон, долгое торможение
+const sleep = ms => new Promise(r=>setTimeout(r, ms));
+const P = window.__proba = {v:V, step:0, cut:'', log:[], errors:[]};
+addEventListener('error', e=>P.errors.push(String(e.message)));
+function note(s){ P.log.push(`${(performance.now()/1000).toFixed(2)} ${s}`); }
+
+/* ---------- звук: тот же амбиент моря, что в v9 (Web Audio); кнопки звука нет — первым касанием ---------- */
+const S = {ctx:null, mood:null, pad:[], nextT:0};
+const SCALE = [0,2,4,7,9], ROOT = 146.83, STEP_SHIFT = [1, 1.122, 1.26, 1.335, 1.498];
+function hash(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); }
+function moodFor(k){ const d = D.l[k], h = hash(k);
+  return {root: ROOT*STEP_SHIFT[d]*[1,.94,1.06,1][h%4], cut: 1300 + 520*d, beat: 1.75 - .22*d, noise: 450 + 120*(h%5), nl: .05 - .006*d, sparkle: d>=2}; }
+function audioInit(){
+  if(S.ctx) return; const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+  try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+  const ctx = S.ctx = new AC();
+  try{ const b = ctx.createBuffer(1,1,22050), s = ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); }catch(e){}
+  if(ctx.state !== 'running') ctx.resume();
+  S.master = ctx.createGain(); S.master.gain.value = 0;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -24; comp.ratio.value = 4;
+  S.master.connect(comp); comp.connect(ctx.destination);
+  const len = ctx.sampleRate*3.2, ir = ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){ const d=ir.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); }
+  S.verb = ctx.createConvolver(); S.verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .55; S.verb.connect(wet); wet.connect(S.master);
+  S.filt = ctx.createBiquadFilter(); S.filt.type='lowpass'; S.filt.Q.value=.7; S.filt.frequency.value=900;
+  S.padBus = ctx.createGain(); S.padBus.gain.value = .5; S.filt.connect(S.padBus); S.padBus.connect(S.master); S.padBus.connect(S.verb);
+  const nb = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate), nd = nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1; S.noiseBuf = nb;
+  const ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true;
+  S.nf = ctx.createBiquadFilter(); S.nf.type='bandpass'; S.nf.Q.value=.6; S.ng = ctx.createGain(); S.ng.gain.value = 0;
+  const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .09; lg.gain.value = .5;
+  S.nAmp = ctx.createGain(); S.nAmp.gain.value = 1; lfo.connect(lg); lg.connect(S.nAmp.gain);
+  ns.connect(S.nf); S.nf.connect(S.nAmp); S.nAmp.connect(S.ng); S.ng.connect(S.master); S.ng.connect(S.verb); ns.start(); lfo.start();
+  S.dly = ctx.createDelay(2); S.dly.delayTime.value = .42; const fb = ctx.createGain(); fb.gain.value = .35; S.dly.connect(fb); fb.connect(S.dly); S.dly.connect(S.master); S.dly.connect(S.verb);
+  S.arpBus = ctx.createGain(); S.arpBus.gain.value = .22; S.arpBus.connect(S.master); S.arpBus.connect(S.dly); S.arpBus.connect(S.verb);
+  S.master.gain.setTargetAtTime(.62, ctx.currentTime, 1.0); S.nextT = ctx.currentTime + .3;
+  setInterval(arpTick, 120); setMood(S.pendingKey || 'more');
+}
+function setMood(key){
+  S.pendingKey = key; if(!S.ctx) return;
+  const ctx = S.ctx, t = ctx.currentTime, m = S.mood = moodFor(key);
+  S.filt.frequency.setTargetAtTime(m.cut, t, 1.5); S.nf.frequency.setTargetAtTime(m.noise, t, 1.5);
+  S.ng.gain.setTargetAtTime(Math.max(.015, m.nl), t, 2); S.dly.delayTime.setTargetAtTime(Math.min(1.5, m.beat/2), t, .8);
+  S.pad.forEach(v=>{ v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 1.2); v.o.forEach(o=>o.stop(t+6)); });
+  const g = ctx.createGain(); g.gain.value = 0; g.connect(S.filt);
+  const o = [0, SCALE[2], 7, 12].map((s,i)=>{ const x = ctx.createOscillator(); x.type='sine'; x.frequency.value = 2*m.root*Math.pow(2,s/12); x.detune.value = (i%2?7:-7);
+    const vg = ctx.createGain(); vg.gain.value = .14; x.connect(vg); vg.connect(g); x.start(t); return x; });
+  g.gain.setTargetAtTime(1, t+.2, 1.6); S.pad = [{g, o}];
+}
+function arpTick(){
+  if(!S.ctx || !S.mood || S.ctx.state!=='running') return; const ctx = S.ctx, m = S.mood;
+  while(S.nextT < ctx.currentTime + .4){
+    if(Math.random() < (m.sparkle ? .78 : .5)){
+      const deg = SCALE[Math.floor(Math.random()*SCALE.length)], oct = m.sparkle && Math.random()<.4 ? 3 : 2;
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type='sine'; o.frequency.value = m.root*Math.pow(2, deg/12 + oct);
+      g.gain.setValueAtTime(0, S.nextT); g.gain.linearRampToValueAtTime(.09, S.nextT+.03); g.gain.exponentialRampToValueAtTime(.0005, S.nextT + m.beat*1.6);
+      o.connect(g); g.connect(S.arpBus); o.start(S.nextT); o.stop(S.nextT + m.beat*1.7);
+    }
+    S.nextT += m.beat * (Math.random()<.2 ? 1.5 : 1);
+  }
+}
+const live = () => S.ctx && S.ctx.state === 'running';
+function noise(dur, f0, f1, vol, q=1, type='bandpass'){ if(!live()) return; const ctx=S.ctx, t=ctx.currentTime, s=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+  s.buffer=S.noiseBuf; f.type=type; f.Q.value=q; f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(.0005,t); g.gain.exponentialRampToValueAtTime(vol,t+dur*.6); g.gain.exponentialRampToValueAtTime(.0005,t+dur+.5);
+  s.connect(f); f.connect(g); g.connect(S.master); g.connect(S.verb); s.start(t); s.stop(t+dur+.6); }
+function tone(f, dur, vol, f2){ if(!live()) return; const ctx=S.ctx, t=ctx.currentTime, o=ctx.createOscillator(), g=ctx.createGain(); o.type='sine'; o.frequency.setValueAtTime(f,t);
+  if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(.0005,t); g.gain.exponentialRampToValueAtTime(vol,t+.03); g.gain.exponentialRampToValueAtTime(.0005,t+dur);
+  o.connect(g); g.connect(S.master); g.connect(S.verb); o.start(t); o.stop(t+dur+.05); }
+function drop(){ tone(780, .32, .075, 300); }               // капля на касание (v9)
+function chord(){ if(!live()) return; const ctx=S.ctx, t=ctx.currentTime+.05, r=S.mood?S.mood.root:ROOT;
+  [0,4,7,12,16].forEach((s,i)=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type='sine'; o.frequency.value=2*r*Math.pow(2,s/12);
+    const st=t+i*.13; g.gain.setValueAtTime(0,st); g.gain.linearRampToValueAtTime(.075,st+.05); g.gain.exponentialRampToValueAtTime(.0005,st+3.6); o.connect(g); g.connect(S.arpBus); o.start(st); o.stop(st+3.7); }); }
+const hap = (()=>{ let l = null; return ()=>{ try{
+  if(navigator.vibrate){ navigator.vibrate(8); return; }
+  if(!l){ l = document.createElement('label'); l.setAttribute('aria-hidden','true'); l.style.cssText='position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';
+    const i = document.createElement('input'); i.type='checkbox'; i.setAttribute('switch',''); i.tabIndex=-1; l.appendChild(i); document.body.appendChild(l); }
+  l.click(); }catch(e){} }; })();
+['touchend','click'].forEach(ev=>document.addEventListener(ev, ()=>{ if(!S.ctx) audioInit(); else if(S.ctx.state!=='running') S.ctx.resume(); }, {capture:true}));
+document.addEventListener('visibilitychange', ()=>{ if(!S.ctx) return; if(document.hidden) S.ctx.suspend(); else S.ctx.resume(); });
+
+/* «тонкий слой воды» на касании (v9): SVG-искажение, затухает ~1,9 с */
+function voda(img){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches || !img) return;
+  if(!$('vodaSvg')) document.body.insertAdjacentHTML('beforeend', `<svg id="vodaSvg" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="voda" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence id="vodaT" type="turbulence" baseFrequency="0.011 0.034" numOctaves="2" seed="3" result="n"/><feDisplacementMap id="vodaD" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`);
+  const T = $('vodaT'), Dm = $('vodaD'), t0 = performance.now(), dur = 1900; img.style.filter = 'url(#voda)';
+  (function f(now){ const t = Math.min(1, (now - t0)/dur), fade = t < .25 ? Math.sin(t/.25*Math.PI/2) : Math.pow((1 - t)/.75, 1.5);
+    Dm.setAttribute('scale', (6*Math.max(0, fade)*(.8 + .2*Math.sin(t*8))).toFixed(2));
+    T.setAttribute('baseFrequency', `${(.007 + .002*t).toFixed(4)} ${(.02 - .004*t).toFixed(4)}`);
+    if(t < 1) requestAnimationFrame(f); else { img.style.filter = ''; Dm.setAttribute('scale', 0); } })(t0);
+}
+
+/* ---------- геометрия: доли кадра → точки экрана (картинка object-fit:cover) ---------- */
+function box2screen(b){
+  const vw = innerWidth, vh = innerHeight, [iw, ih] = D.kadr, s = Math.max(vw/iw, vh/ih), ox = (vw - iw*s)/2, oy = (vh - ih*s)/2;
+  const [cx, cy, w, h] = b; return {l: ox + (cx - w/2)*iw*s, t: oy + (cy - h/2)*ih*s, w: w*iw*s, h: h*ih*s, cx: ox + cx*iw*s, cy: oy + cy*ih*s};
+}
+const inset = (r, rad) => `inset(${r.t.toFixed(1)}px ${(innerWidth - r.l - r.w).toFixed(1)}px ${(innerHeight - r.t - r.h).toFixed(1)}px ${r.l.toFixed(1)}px round ${rad})`;
+const FULL = 'inset(0px 0px 0px 0px round 0px)';
+
+/* ---------- экран ---------- */
+const loaded = new Set();
+function preload(keys){ return Promise.all(keys.map(k=>{ const i = new Image(); i.decoding = 'async'; i.src = SRC(k); loaded.add(k); return i.decode().catch(()=>{}); })); }
+let cur = 'more', n = 0;
+function setFull(k){ fullimg.src = SRC(k); cur = k; fullimg.getAnimations().forEach(a=>a.cancel());
+  fullimg.animate([{transform:'scale(1)'}, {transform:'scale(1.06)'}], {duration:9000, easing:'ease-in-out', iterations:Infinity, direction:'alternate'}); }
+
+function enter(){
+  setFull('more'); preload(['more', ...D.shagi[0].karty]);
+  const e = document.createElement('button'); e.className = 'enter'; e.type = 'button'; e.setAttribute('aria-label', 'Коснись, чтобы войти');
+  e.innerHTML = `<div class="t2">коснись</div><div class="t1">проба: открыт один путь · лучше в наушниках</div>`;
+  e.onclick = async ()=>{
+    if(e.dataset.go) return; e.dataset.go = 1; audioInit(); hap(); if(S.ctx) S.ctx.resume().then(()=>{ drop(); noise(1.1, 380, 900, .06, .5, 'lowpass'); }).catch(()=>{});
+    e.classList.add('out'); setTimeout(()=>e.remove(), 1000); note('вход');
+    await sleep(1400); cards(1);
+  };
+  document.body.appendChild(e);
+}
+
+/* четыре карточки поверх полного кадра (кадр гаснет под вуалью) */
+function cards(step){
+  n = P.step = step; const sh = D.shagi[step-1];
+  veil.animate([{opacity:getComputedStyle(veil).opacity}, {opacity:1}], {duration:900, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards'});
+  const g = document.createElement('div'); g.className = 'grid';
+  sh.karty.forEach((k,i)=>{
+    const b = document.createElement('button'); b.className = 'card' + (k === sh.vybor ? ' live' : ''); b.type = 'button'; b.dataset.k = k;
+    b.style.setProperty('--d', (250 + 110*i) + 'ms'); b.setAttribute('aria-label', D.w[k]);
+    b.innerHTML = `<img src="${SRC(k)}" alt=""><span>${D.w[k]}</span>`;
+    b.addEventListener('animationend', ev=>{ if(ev.animationName === 'calmin'){ b.style.opacity = 1; b.style.transform = 'none'; b.style.animation = 'none'; setTimeout(()=>b.classList.add('ready'), 300 + 400*i); } });
+    b.addEventListener('pointerdown', ()=>{ if(g.dataset.lock) return; voda(b.querySelector('img')); drop(); hap();
+      b._press = b.animate([{transform:'scale(1)'}, {transform:'scale(.955)'}], {duration:260, easing:'cubic-bezier(.25,.1,.25,1)', fill:'forwards'}); });
+    b.addEventListener('pointercancel', ()=>{ if(b._press){ b._press.reverse(); b._press = null; } });
+    b.addEventListener('click', ()=>{
+      if(g.dataset.lock) return;
+      if(k !== sh.vybor){ // закрытый путь: мягкий отказ без слов — карточка чуть качнулась и вернулась
+        if(b._press){ b._press.cancel(); b._press = null; }
+        b.animate([{transform:'rotate(0)'}, {transform:'rotate(-1.6deg)'}, {transform:'rotate(1.2deg)'}, {transform:'rotate(-.5deg)'}, {transform:'rotate(0)'}], {duration:520, easing:'ease-in-out'});
+        tone(160, .25, .03); note('закрыто ' + k); return;
+      }
+      g.dataset.lock = 1; pick(b, g, sh);
+    });
+    g.appendChild(b);
+  });
+  const num = document.createElement('div'); num.className = 'num'; num.id = 'num'; num.textContent = String(step).padStart(2, '0');
+  g.appendChild(num); stage.innerHTML = ''; stage.appendChild(g);
+  setTimeout(()=>num.classList.add('on'), 650);
+  note('шаг ' + step);
+  const nxt = D.shagi[step]; if(nxt) preload(nxt.karty);
+}
+
+/* выбор: карта уходит в деталь-выход полного кадра (рифма), потом склейка своего рода */
+async function pick(card, g, sh){
+  const k = sh.vybor, from = cur, rf = D.rifmy[from] || {}, exit = rf.vyhod || [.5, .5, .3, .3];
+  const cut = P.cut = sh.skleyka; note('выбор ' + k + ' · ' + cut);
+  g.querySelectorAll('.card').forEach(c=>{ if(c !== card) c.classList.add('gone'); });
+  $('num').classList.remove('on');
+  if(cut === 'zvuk_vspyshka'){ setMood(k); tone(62, 1.6, .22, 45); noise(1.6, 900, 300, .09, .6); } // звук нового места — раньше картинки
+  // слой нового кадра: полный экран, сначала совпадает с карточкой и обрезан её рамкой (как раскрытие v9)
+  const r = card.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+  const L = document.createElement('div'); L.className = 'cut'; L.innerHTML = `<img src="${SRC(k)}" alt="">`;
+  const im = L.querySelector('img'); document.body.appendChild(L); card.style.visibility = 'hidden';
+  const s0 = Math.max(r.width/vw, r.height/vh), tx = r.left + r.width/2 - vw/2, ty = r.top + r.height/2 - vh/2;
+  const c0 = inset({l:r.left, t:r.top, w:r.width, h:r.height}, '6px'), eb = box2screen(exit);
+  const c1 = inset(eb, cut === 'naezd' ? '30%' : '50%');
+  // рифма: предмет нового кадра (его рамка predmet) встаёт ровно в деталь-выход прошлого кадра — там же и того же размера
+  const pr = (D.rifmy[k] || {}).predmet; let MID = 'none';
+  if(pr){ const pb = box2screen(pr), m = Math.min(1.2, Math.max(.22, Math.sqrt(eb.w*eb.h/(pb.w*pb.h))));
+    const dx = eb.cx - vw/2 - m*(pb.cx - vw/2), dy = eb.cy - vh/2 - m*(pb.cy - vh/2);
+    MID = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${m.toFixed(4)})`; }
+  // полный кадр проступает из-под вуали; карточка летит в деталь-выход и вырастает в ней до своего полного размера
+  veil.animate([{opacity:1}, {opacity:0}], {duration:900, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards'});
+  const T1 = cut === 'zvuk_vspyshka' ? 1000 : 1100;
+  L.animate([{clipPath:c0, webkitClipPath:c0}, {clipPath:c1, webkitClipPath:c1}], {duration:T1, easing:EASE, fill:'forwards'});
+  im.animate([{transform:`translate(${tx}px,${ty}px) scale(${s0.toFixed(4)})`}, {transform:MID}], {duration:T1, easing:EASE, fill:'forwards'});
+  const open = (ms, ease) => im.animate([{transform:MID}, {transform:'none'}], {duration:ms, easing:ease, fill:'forwards'}); // предмет из детали — в свой полный кадр
+  if(cut !== 'zvuk_vspyshka') noise(T1/1000, 380, 900, .05, .5, 'lowpass');
+  if(cut === 'zvuk_vspyshka') im.animate([{opacity:1}, {opacity:.55}], {duration:T1, easing:'ease-in', fill:'forwards'}); // в тёмном пятне — едва видно
+  await sleep(T1 + 120);
+  stage.innerHTML = '';
+  const fa = fullimg.getAnimations(); fa.forEach(a=>a.pause());
+  if(cut === 'forma'){        // №5 по форме: та же вытянутая фигура раскрывается новым местом
+    tone(520, .5, .07); await sleep(220); tone(780, .7, .07); setMood(k); open(1150, 'cubic-bezier(.55,0,.2,1)');
+    await L.animate([{clipPath:c1, webkitClipPath:c1}, {clipPath:FULL, webkitClipPath:FULL}], {duration:1150, easing:'cubic-bezier(.55,0,.2,1)', fill:'forwards'}).finished;
+  } else if(cut === 'naezd'){ // №1 наезд-морф: камера въезжает в весло, весло становится кадром
+    setMood(k); noise(1.2, 200, 2400, .14, 1);
+    const ox = (eb.cx/vw*100).toFixed(1) + '% ' + (eb.cy/vh*100).toFixed(1) + '%';
+    full.style.transformOrigin = ox; L.style.transformOrigin = ox;
+    full.animate([{transform:'scale(1)', opacity:1}, {transform:'scale(3.6)', opacity:0}], {duration:1250, easing:'cubic-bezier(.55,0,.6,1)', fill:'forwards'});
+    open(1250, 'cubic-bezier(.55,0,.25,1)');
+    await L.animate([{clipPath:c1, webkitClipPath:c1}, {clipPath:FULL, webkitClipPath:FULL}], {duration:1250, easing:'cubic-bezier(.55,0,.25,1)', fill:'forwards'}).finished;
+  } else if(cut === 'zvuk_vspyshka'){ // №7 + №6: звук уже идёт, тёмное пятно держится, затем вспышка — и кит на том же месте
+    await sleep(650);
+    tone(70, .35, .45); noise(.25, 3000, 6000, .2, .8);
+    await flash.animate([{opacity:0}, {opacity:1}], {duration:110, easing:'ease-out', fill:'forwards'}).finished;
+    im.getAnimations().forEach(a=>a.cancel()); L.getAnimations().forEach(a=>a.cancel()); L.style.clipPath = FULL; L.style.webkitClipPath = FULL;
+    await flash.animate([{opacity:1}, {opacity:0}], {duration:560, easing:'ease-in', fill:'forwards'}).finished;
+  } else if(cut === 'provodka'){ // №10 проводка: хвост уходит вниз под воду — кадр тянется за ним, а на месте хвоста встаёт парус
+    setMood(k); noise(.7, 700, 2600, .16, .7); setTimeout(chord, 300); // финал: звук раньше картинки
+    const ease = 'cubic-bezier(.6,0,.3,1)';
+    full.animate([{transform:'translateY(0)'}, {transform:'translateY(75%)'}], {duration:700, easing:ease, fill:'forwards'});
+    open(700, ease);
+    await L.animate([{clipPath:c1, webkitClipPath:c1}, {clipPath:FULL, webkitClipPath:FULL}], {duration:700, easing:ease, fill:'forwards'}).finished;
+  }
+  // новый кадр становится полным, слой склейки убираем
+  setFull(k); full.getAnimations().forEach(a=>a.cancel()); full.style.transform = ''; full.style.opacity = ''; full.style.transformOrigin = '';
+  await fullimg.decode().catch(()=>{});
+  L.remove(); note('кадр ' + k);
+  if(n < D.shagi.length){ await sleep(1900); cards(n + 1); }
+  else finale();
+}
+function finale(){
+  P.step = 5; note('финал');
+  const e = document.createElement('div'); e.className = 'end'; e.innerHTML = `<button type="button" id="again">ещё раз</button>`;
+  document.body.appendChild(e); setTimeout(()=>e.classList.add('on'), 3200);
+  $('again').onclick = ()=>{ e.remove(); P.log = []; enter(); };
+}
+enter();
+</script>
+</body>
+</html>
